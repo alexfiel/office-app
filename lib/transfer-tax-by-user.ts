@@ -25,7 +25,7 @@ export function periodLabel(key: string, g: Granularity): string {
 }
 
 /** Periods that have data, plus the current one, newest first. Keys sort lexically by time. */
-export function periodsFor(rows: ComputedRow[], g: Granularity, now: Date = new Date()): string[] {
+export function periodsFor(rows: { date: string }[], g: Granularity, now: Date = new Date()): string[] {
   const keys = new Set([periodKey(now, g)])
   for (const r of rows) keys.add(periodKey(new Date(r.date), g))
   return [...keys].sort().reverse()
@@ -46,7 +46,7 @@ export function countsByUser(rows: ComputedRow[], g: Granularity, key: string): 
 }
 
 /** The current period if it has data, otherwise the newest period that does. */
-export function defaultPeriod(rows: ComputedRow[], g: Granularity, now: Date = new Date()): string {
+export function defaultPeriod(rows: { date: string }[], g: Granularity, now: Date = new Date()): string {
   const current = periodKey(now, g)
   const withData = new Set(rows.map((r) => periodKey(new Date(r.date), g)))
   if (withData.has(current) || withData.size === 0) return current

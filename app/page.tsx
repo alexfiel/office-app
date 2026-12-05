@@ -1,35 +1,23 @@
-import { PageShell } from "@/components/page-shell"
-import { CollectionsTrend } from "@/components/dashboard/collections-trend"
-import { FundBars, type FundShare } from "@/components/dashboard/fund-bars"
-import { KpiStrip, Panel } from "@/components/dashboard/kpi-strip"
-import { RecentTransferTaxTable, type RecentTransferTax } from "@/components/dashboard/recent-transfer-tax"
-import { TransferStatusChart } from "@/components/dashboard/transfer-status-chart"
-import { TransferTaxByUser } from "@/components/dashboard/transfer-tax-by-user"
-import type { ComputedRow } from "@/lib/transfer-tax-by-user"
-
 import Link from "next/link"
 import { redirect } from "next/navigation"
+import { IconDeviceTv } from "@tabler/icons-react"
+
 import { auth } from "@/auth"
-import { prisma } from "@/lib/prisma"
-import { comparableYoy, monthlyTotals, statusByMonth } from "@/lib/dashboard-stats"
+import { CollectionsBreakdown } from "@/components/dashboard/collections-breakdown"
+import { CollectionsTrend } from "@/components/dashboard/collections-trend"
+import { FundBars } from "@/components/dashboard/fund-bars"
+import { KpiStrip, Panel } from "@/components/dashboard/kpi-strip"
+import { RecentTransferTaxTable } from "@/components/dashboard/recent-transfer-tax"
+import { TransferStatusChart } from "@/components/dashboard/transfer-status-chart"
+import { TransferTaxByUser } from "@/components/dashboard/transfer-tax-by-user"
+import { PageShell } from "@/components/page-shell"
+import { loadDashboard } from "@/lib/dashboard-data"
 import { formatPesoCompact } from "@/lib/format"
-
-const TZ = "Asia/Manila"
-
-function manilaNow() {
-  // Wall-clock time in Manila, as a local Date, so month/day math matches the office calendar.
-  return new Date(new Date().toLocaleString("en-US", { timeZone: TZ }))
-}
 
 function greeting(hour: number) {
   if (hour < 12) return "Good morning"
   if (hour < 18) return "Good afternoon"
   return "Good evening"
-}
-
-const bucket = (status: string, payment: string): RecentTransferTax["status"] => {
-  if (`${status} ${payment}`.toLowerCase().includes("void")) return "voided"
-  return payment.toLowerCase() === "paid" ? "paid" : "unpaid"
 }
 
 export default async function Home() {
@@ -44,124 +32,44 @@ export default async function Home() {
     role: (session.user as any).role || "USER",
   }
 
-  const now = manilaNow()
-  const year = now.getFullYear()
-  const startOfYear = new Date(year, 0, 1)
-  const startOfNextYear = new Date(year + 1, 0, 1)
-  const startOfPrevYear = new Date(year - 1, 0, 1)
-
-  const [dailyCollections, prevYearCollections, transferTaxThisYear, recent, computedByUser] = await Promise.all([
-    prisma.dailyConsolidatedCollection.findMany({
-      where: { date: { gte: startOfYear, lt: startOfNextYear } },
-      select: {
-        date: true,
-        totalAmount: true,
-        collections: {
-          select: {
-            collectionItems: {
-              select: { amount: true, collectionCategory: { select: { fundType: { select: { code: true, name: true } } } } },
-            },
-          },
-        },
-      },
-    }),
-    prisma.dailyConsolidatedCollection.findMany({
-      where: { date: { gte: startOfPrevYear, lt: startOfYear } },
-      select: { date: true, totalAmount: true },
-    }),
-    prisma.newTransferTax.findMany({
-      where: { t_DateCompute: { gte: startOfYear, lt: startOfNextYear } },
-      select: { t_DateCompute: true, t_status: true, t_paymentStatus: true, t_TotalAmountDue: true },
-    }),
-    prisma.newTransferTax.findMany({
-      take: 5,
-      orderBy: { t_DateCompute: "desc" },
-      select: {
-        id: true,
-        t_controlNumber: true,
-        t_NotarialId: true,
-        t_status: true,
-        t_paymentStatus: true,
-        t_TotalAmountDue: true,
-        t_transfertaxdetails: { select: { nt_transferee: true, nt_transactiontype: true } },
-      },
-    }),
-    prisma.newTransferTax.findMany({
-      where: { t_DateCompute: { gte: new Date(year - 2, 0, 1), lt: startOfNextYear } },
-      select: {
-        t_DateCompute: true,
-        t_status: true,
-        t_paymentStatus: true,
-        t_TotalAmountDue: true,
-        user: { select: { name: true, email: true } },
-      },
-    }),
-  ])
-
-  // Collections
-  const current = monthlyTotals(dailyCollections)
-  const previous = monthlyTotals(prevYearCollections)
-  const month = now.getMonth()
-  const daysInMonth = new Date(year, month + 1, 0).getDate()
-  const totalYtd = current.reduce((s, v) => s + v, 0)
-  const yoy = comparableYoy(current, previous, month, now.getDate() / daysInMonth)
-
-  const fundMap = new Map<string, FundShare>()
-  for (const daily of dailyCollections) {
-    for (const col of daily.collections ?? []) {
-      for (const item of col.collectionItems ?? []) {
-        const ft = item.collectionCategory?.fundType
-        const code = ft?.code || "OTHER"
-        const entry = fundMap.get(code) ?? { code, name: ft?.name || "Other", amount: 0 }
-        entry.amount += Number(item.amount || 0)
-        fundMap.set(code, entry)
-      }
-    }
-  }
-  const funds = [...fundMap.values()].filter((f) => f.amount > 0).sort((a, b) => b.amount - a.amount)
-
-  // Transfer tax
-  const statusRows = statusByMonth(
-    transferTaxThisYear.map((t) => ({
-      dateComputed: t.t_DateCompute.toISOString(),
-      status: t.t_status,
-      paymentStatus: t.t_paymentStatus,
-    })),
-    year,
+  const {
     now,
-  )
-  const unpaid = transferTaxThisYear.filter((t) => bucket(t.t_status, t.t_paymentStatus) === "unpaid")
-  const unpaidAmount = unpaid.reduce((s, t) => s + Number(t.t_TotalAmountDue || 0), 0)
-
-  const recentRows: RecentTransferTax[] = recent.map((t) => {
-    const names = [...new Set(t.t_transfertaxdetails.map((d) => d.nt_transferee?.trim()).filter(Boolean))]
-    return {
-      id: t.id,
-      controlNo: t.t_controlNumber,
-      transferee: names.length > 1 ? `${names[0]} (+${names.length - 1})` : names[0] || "—",
-      type: t.t_transfertaxdetails[0]?.nt_transactiontype || "—",
-      status: bucket(t.t_status, t.t_paymentStatus),
-      amountDue: Number(t.t_TotalAmountDue || 0),
-      href: t.t_NotarialId ? `/newTransferTax/summary/${t.t_NotarialId}` : null,
-    }
-  })
-
-  const byUserRows: ComputedRow[] = computedByUser.map((t) => ({
-    date: t.t_DateCompute.toISOString(),
-    user: t.user?.name || t.user?.email || "Unknown user",
-    status: bucket(t.t_status, t.t_paymentStatus),
-    amount: Number(t.t_TotalAmountDue || 0),
-  }))
+    year,
+    month,
+    current,
+    previous,
+    totalYtd,
+    yoy,
+    funds,
+    statusRows,
+    transferTaxCount,
+    unpaidCount,
+    unpaidAmount,
+    recentRows,
+    byUserRows,
+    breakdownRows,
+    groupNames,
+  } = await loadDashboard()
 
   const firstName = user.name.split(/\s+/)[0]
 
   return (
     <PageShell user={user} className="gap-6">
-          <div>
-            <h2 className="text-2xl font-semibold tracking-tight">
-              {greeting(now.getHours())}, {firstName}
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">Office of the City Treasurer · CY {year}</p>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-2xl font-semibold tracking-tight">
+                {greeting(now.getHours())}, {firstName}
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">Office of the City Treasurer · CY {year}</p>
+            </div>
+            <Link
+              href="/tv"
+              target="_blank"
+              className="inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <IconDeviceTv className="size-4" />
+              Show on TV
+            </Link>
           </div>
 
           <KpiStrip
@@ -188,8 +96,8 @@ export default async function Home() {
               },
               {
                 label: "Transfer tax computed",
-                value: transferTaxThisYear.length.toLocaleString("en-US"),
-                note: `${unpaid.length.toLocaleString("en-US")} unpaid`,
+                value: transferTaxCount.toLocaleString("en-US"),
+                note: `${unpaidCount.toLocaleString("en-US")} unpaid`,
               },
               {
                 label: "Unpaid transfer tax",
@@ -211,6 +119,10 @@ export default async function Home() {
               <FundBars funds={funds} />
             </Panel>
           </div>
+
+          <Panel title="Collections breakdown" description="By collection group, with e-payments shown separately">
+            <CollectionsBreakdown rows={breakdownRows} groups={groupNames} />
+          </Panel>
 
           <div className="grid gap-6 lg:grid-cols-2">
             <Panel title="Transfer tax by user" description="Computations per user, by month, quarter or year">
