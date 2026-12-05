@@ -157,7 +157,7 @@ export default function TransferTaxList({ currentUser }: { currentUser: any }) {
 
     if (previewData) {
         return (
-            <div className="absolute inset-0 z-50 bg-gray-50 overflow-auto rounded-tl-xl md:rounded-tl-none">
+            <div className="absolute inset-0 z-50 bg-muted/50 overflow-auto rounded-tl-xl md:rounded-tl-none">
                 <InvoicePreview data={previewData} onBack={() => setPreviewData(null)} />
             </div>
         )
@@ -212,7 +212,7 @@ export default function TransferTaxList({ currentUser }: { currentUser: any }) {
                             {data.map((item) => {
                                 const isOwnerOrAdmin = currentUser.id === item.userId || currentUser.role === "ADMIN";
                                 return (
-                                    <tr key={item.id} className="border-b hover:bg-gray-50">
+                                    <tr key={item.id} className="border-b hover:bg-muted/50">
                                         <td className="border px-4 py-2 whitespace-nowrap">
                                             {new Date(item.transactionDate).toLocaleDateString()}
                                         </td>
@@ -299,7 +299,7 @@ export default function TransferTaxList({ currentUser }: { currentUser: any }) {
                         >
                             Previous
                         </Button>
-                        <div className="px-3 py-1 bg-gray-100 rounded text-black font-medium text-xs flex items-center">
+                        <div className="px-3 py-1 bg-muted/50 rounded text-black font-medium text-xs flex items-center">
                             Page {currentPage} of {totalPages}
                         </div>
                         <Button
@@ -456,7 +456,7 @@ export default function TransferTaxList({ currentUser }: { currentUser: any }) {
                             </div>
 
                             <div className="flex justify-end gap-2 print:hidden">
-                                <Button onClick={handlePreview} className="bg-blue-600 hover:bg-blue-700">🖨️ Print Summary</Button>
+                                <Button onClick={handlePreview} className="">🖨️ Print Summary</Button>
                                 <Button variant="outline" onClick={() => setSelectedItem(null)}>Close</Button>
                             </div>
                         </div>

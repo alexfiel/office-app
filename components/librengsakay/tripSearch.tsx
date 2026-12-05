@@ -5,6 +5,7 @@ import { searchTrips } from '@/lib/upload/librengsakay/liquidation';
 
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { fetchActiveApprover } from "@/hooks/use-active-approver";
 
 export default function TripSearch({ routes, userName }: { routes: any[], userName: string }) {
     const [filters, setFilters] = useState({
@@ -37,6 +38,7 @@ export default function TripSearch({ routes, userName }: { routes: any[], userNa
 
 
     const downloadAsPDF = async () => {
+        const approver = await fetchActiveApprover();
         if (results.length === 0) {
             alert("No results to print.");
             return;
@@ -211,7 +213,7 @@ export default function TripSearch({ routes, userName }: { routes: any[], userNa
             const preparedByName = userName.toUpperCase();
             pdf.text(preparedByName, leftX + 25, finalY, { align: "center" });
 
-            const approvedByName = "HUBERT M. INAS, CPA, BCLTE";
+            const approvedByName = approver.name.toUpperCase();
             pdf.text(approvedByName, rightX + 25, finalY, { align: "center" });
 
             pdf.setLineWidth(0.3);
@@ -225,7 +227,7 @@ export default function TripSearch({ routes, userName }: { routes: any[], userNa
             pdf.setFont("helvetica", "normal");
             pdf.setTextColor(100);
             pdf.text("Authorized Personnel / Staff", leftX + 25, finalY, { align: "center" });
-            pdf.text("City Treasurer", rightX + 25, finalY, { align: "center" });
+            pdf.text(approver.designation, rightX + 25, finalY, { align: "center" });
 
             pdf.save(`Search_Results_Liquidation.pdf`);
         } catch (error: any) {
@@ -239,9 +241,9 @@ export default function TripSearch({ routes, userName }: { routes: any[], userNa
     return (
         <div className="space-y-6">
             {/* Search Filters */}
-            <div className="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-7 gap-4 p-5 bg-white border rounded-2xl shadow-sm items-end">
+            <div className="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-7 gap-4 p-5 bg-card border rounded-2xl items-end">
                 <div>
-                    <label className="text-[10px] font-bold uppercase text-gray-400 mb-1 block tracking-wider">Driver Name</label>
+                    <label className="text-[10px] font-bold uppercase text-muted-foreground mb-1 block tracking-wider">Driver Name</label>
                     <input
                         type="text"
                         placeholder="Search driver..."
@@ -251,7 +253,7 @@ export default function TripSearch({ routes, userName }: { routes: any[], userNa
                     />
                 </div>
                 <div>
-                    <label className="text-[10px] font-bold uppercase text-gray-400 mb-1 block tracking-wider">Plate Number</label>
+                    <label className="text-[10px] font-bold uppercase text-muted-foreground mb-1 block tracking-wider">Plate Number</label>
                     <input
                         type="text"
                         placeholder="Search plate..."
@@ -261,7 +263,7 @@ export default function TripSearch({ routes, userName }: { routes: any[], userNa
                     />
                 </div>
                 <div>
-                    <label className="text-[10px] font-bold uppercase text-gray-400 mb-1 block tracking-wider">Route</label>
+                    <label className="text-[10px] font-bold uppercase text-muted-foreground mb-1 block tracking-wider">Route</label>
                     <select
                         className="w-full border p-2.5 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none"
                         value={filters.routeId}
@@ -274,7 +276,7 @@ export default function TripSearch({ routes, userName }: { routes: any[], userNa
                     </select>
                 </div>
                 <div>
-                    <label className="text-[10px] font-bold uppercase text-gray-400 mb-1 block tracking-wider">Status</label>
+                    <label className="text-[10px] font-bold uppercase text-muted-foreground mb-1 block tracking-wider">Status</label>
                     <select
                         className="w-full border p-2.5 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none"
                         value={filters.status}
@@ -286,7 +288,7 @@ export default function TripSearch({ routes, userName }: { routes: any[], userNa
                     </select>
                 </div>
                 <div>
-                    <label className="text-[10px] font-bold uppercase text-gray-400 mb-1 block tracking-wider">Trip Date</label>
+                    <label className="text-[10px] font-bold uppercase text-muted-foreground mb-1 block tracking-wider">Trip Date</label>
                     <input
                         type="date"
                         className="w-full border p-2.5 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none"
@@ -295,7 +297,7 @@ export default function TripSearch({ routes, userName }: { routes: any[], userNa
                     />
                 </div>
                 <div>
-                    <label className="text-[10px] font-bold uppercase text-gray-400 mb-1 block tracking-wider">Payment Date</label>
+                    <label className="text-[10px] font-bold uppercase text-muted-foreground mb-1 block tracking-wider">Payment Date</label>
                     <input
                         type="date"
                         className="w-full border p-2.5 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none"
@@ -304,7 +306,7 @@ export default function TripSearch({ routes, userName }: { routes: any[], userNa
                     />
                 </div>
                 <div>
-                    <label className="text-[10px] font-bold uppercase text-gray-400 mb-1 block tracking-wider">AR Number</label>
+                    <label className="text-[10px] font-bold uppercase text-muted-foreground mb-1 block tracking-wider">AR Number</label>
                     <input
                         type="text"
                         placeholder="Search AR..."
@@ -317,7 +319,7 @@ export default function TripSearch({ routes, userName }: { routes: any[], userNa
                     <button
                         onClick={handleSearch}
                         disabled={isLoading}
-                        className="bg-blue-600 text-white rounded-xl py-2.5 px-6 font-bold text-sm hover:bg-blue-700 transition-all active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
+                        className="bg-primary text-white rounded-xl py-2.5 px-6 font-bold text-sm hover:bg-primary/90 transition-all active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
                     >
                         {isLoading ? "Searching..." : "Search Trips"}
                     </button>
@@ -335,10 +337,10 @@ export default function TripSearch({ routes, userName }: { routes: any[], userNa
             </div>
 
             {/* Results Table */}
-            <div className="bg-white border rounded-2xl shadow-sm overflow-hidden">
+            <div className="bg-card border rounded-2xl overflow-hidden">
                 <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm border-collapse">
-                        <thead className="bg-slate-50 text-slate-500 font-bold border-b">
+                        <thead className="bg-muted/50 text-muted-foreground font-bold border-b">
                             <tr>
                                 <th className="p-4 uppercase text-[10px] tracking-widest whitespace-nowrap">Departure</th>
                                 <th className="p-4 uppercase text-[10px] tracking-widest whitespace-nowrap">Driver</th>
@@ -353,7 +355,7 @@ export default function TripSearch({ routes, userName }: { routes: any[], userNa
                         <tbody className="divide-y divide-slate-100">
                             {results.length === 0 ? (
                                 <tr>
-                                    <td colSpan={8} className="p-12 text-center text-slate-400 italic">No trips found matching criteria.</td>
+                                    <td colSpan={8} className="p-12 text-center text-muted-foreground italic">No trips found matching criteria.</td>
                                 </tr>
                             ) : (
                                 results.map((trip) => {
@@ -361,22 +363,22 @@ export default function TripSearch({ routes, userName }: { routes: any[], userNa
                                     return (
                                         <tr 
                                             key={trip.id} 
-                                            className={`transition-colors ${isLiquidated ? 'hover:bg-blue-50' : 'hover:bg-slate-50'}`}
+                                            className={`transition-colors ${isLiquidated ? 'hover:bg-muted' : 'hover:bg-muted/50'}`}
                                         >
-                                            <td className="p-4 text-slate-600 whitespace-nowrap">{new Date(trip.departureDate).toLocaleDateString()}</td>
-                                            <td className="p-4 font-semibold text-slate-900">{trip.driverName}</td>
-                                            <td className="p-4 font-mono text-xs text-slate-500">{trip.vehiclePlateNumber}</td>
-                                            <td className="p-4 font-medium text-slate-800">{trip.route?.routeName}</td>
-                                            <td className="p-4 text-right tabular-nums font-bold text-slate-900">₱{trip.amount.toLocaleString()}</td>
+                                            <td className="p-4 text-muted-foreground whitespace-nowrap">{new Date(trip.departureDate).toLocaleDateString()}</td>
+                                            <td className="p-4 font-semibold text-foreground">{trip.driverName}</td>
+                                            <td className="p-4 font-mono text-xs text-muted-foreground">{trip.vehiclePlateNumber}</td>
+                                            <td className="p-4 font-medium text-foreground">{trip.route?.routeName}</td>
+                                            <td className="p-4 text-right tabular-nums font-bold text-foreground">₱{trip.amount.toLocaleString()}</td>
                                             <td className="p-4 text-center">
                                                 <span className={`text-[10px] font-bold px-2 py-1 rounded uppercase ${isLiquidated ? 'text-emerald-600 bg-emerald-50 border border-emerald-100' : 'text-amber-600 bg-amber-50 border border-amber-100'}`}>
                                                     {isLiquidated ? 'Liquidated' : 'Pending'}
                                                 </span>
                                             </td>
-                                            <td className="p-4 text-center text-slate-600 whitespace-nowrap">
+                                            <td className="p-4 text-center text-muted-foreground whitespace-nowrap">
                                                 {isLiquidated && trip.liquidations[0].paymentDate ? new Date(trip.liquidations[0].paymentDate).toLocaleDateString() : '-'}
                                             </td>
-                                            <td className="p-4 text-center font-mono text-xs text-slate-500">
+                                            <td className="p-4 text-center font-mono text-xs text-muted-foreground">
                                                 {isLiquidated ? trip.liquidations[0].arnumber : '-'}
                                             </td>
                                         </tr>

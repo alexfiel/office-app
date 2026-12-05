@@ -76,20 +76,20 @@ export function AdminNotifications() {
         <DropdownMenuLabel>Pending Overrides</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {overrides.length === 0 ? (
-          <div className="p-4 text-center text-sm text-gray-500">
+          <div className="p-4 text-center text-sm text-muted-foreground">
             No pending override requests.
           </div>
         ) : (
           <div className="max-h-[400px] overflow-y-auto flex flex-col">
             {overrides.map((req) => (
-              <div key={req.id} className="p-3 border-b last:border-b-0 text-sm flex flex-col gap-2 hover:bg-gray-50">
+              <div key={req.id} className="p-3 border-b last:border-b-0 text-sm flex flex-col gap-2 hover:bg-muted/50">
                 <div>
-                  <span className="font-semibold text-gray-800">{req.user?.name || req.user?.email || "User"}</span> requested to <span className="font-bold text-red-600">{req.actionType}</span> transaction <span className="font-mono text-xs bg-gray-100 px-1 py-0.5 rounded">{req.transactionId.substring(0, 8)}...</span>
+                  <span className="font-semibold text-foreground">{req.user?.name || req.user?.email || "User"}</span> requested to <span className="font-bold text-red-600">{req.actionType}</span> transaction <span className="font-mono text-xs bg-muted/50 px-1 py-0.5 rounded">{req.transactionId.substring(0, 8)}...</span>
                 </div>
-                <div className="text-gray-600 italic border-l-2 border-gray-200 pl-2 text-xs">
+                <div className="text-muted-foreground italic border-l-2 border-border pl-2 text-xs">
                   "{req.reason}"
                 </div>
-                <div className="text-xs text-gray-400">
+                <div className="text-xs text-muted-foreground">
                   {formatDistanceToNow(new Date(req.createdAt), { addSuffix: true })}
                 </div>
                 <div className="flex gap-2 mt-1">

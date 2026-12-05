@@ -110,26 +110,26 @@ export default function ExternalSettlementWorkspace({ userId }: { userId: string
 
     return (
         <div className="space-y-6">
-            <Card className="border-slate-200 shadow-sm">
-                <CardHeader className="bg-slate-50/50 border-b">
+            <Card className="border-border">
+                <CardHeader className="bg-muted/50 border-b">
                     <CardTitle className="text-xl font-bold flex items-center gap-2">
-                        <FileUp className="w-5 h-5 text-blue-600" />
+                        <FileUp className="w-5 h-5 text-primary" />
                         CSV Liquidation Upload
                     </CardTitle>
                 </CardHeader>
                 <CardContent className="p-6">
                     <div className="flex flex-col md:flex-row gap-6 items-end">
                         <div className="flex-1 space-y-2">
-                            <label className="text-sm font-semibold text-slate-700">Select External Settlement CSV</label>
+                            <label className="text-sm font-semibold text-muted-foreground">Select External Settlement CSV</label>
                             <div className="relative">
                                 <input
                                     type="file"
                                     accept=".csv"
                                     onChange={handleFileUpload}
-                                    className="block w-full text-sm text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer border border-slate-200 rounded-lg shadow-sm transition-all"
+                                    className="block w-full text-sm text-muted-foreground file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-muted file:text-primary hover:file:bg-muted cursor-pointer border border-border rounded-lg transition-all"
                                 />
                             </div>
-                            <p className="text-[10px] text-slate-500 italic">
+                            <p className="text-[10px] text-muted-foreground italic">
                                 Required columns: ar_no, batch_number, vendor_name, voucher_code, beneficiary_name, amount
                             </p>
                         </div>
@@ -137,7 +137,7 @@ export default function ExternalSettlementWorkspace({ userId }: { userId: string
                         <Button 
                             onClick={handleConfirmUpload}
                             disabled={isUploading || parsedData.length === 0}
-                            className="bg-blue-600 hover:bg-blue-700 text-white px-8 h-11 font-bold shadow-md transition-all active:scale-95 disabled:opacity-50 disabled:bg-slate-400"
+                            className=" text-white px-8 h-11 font-bold transition-all active:scale-95 disabled:opacity-50 disabled:bg-slate-400"
                         >
                             {isUploading ? (
                                 <>
@@ -157,7 +157,7 @@ export default function ExternalSettlementWorkspace({ userId }: { userId: string
                         <div className={`mt-6 p-4 rounded-lg flex items-center gap-3 animate-in fade-in slide-in-from-top-2 border ${
                             statusMessage.type === 'success' ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 
                             statusMessage.type === 'error' ? 'bg-red-50 text-red-700 border-red-100' : 
-                            'bg-blue-50 text-blue-700 border-blue-100'
+                            'bg-muted text-primary border-border'
                         }`}>
                             {statusMessage.type === 'success' ? <CheckCircle2 className="w-5 h-5" /> : 
                              statusMessage.type === 'error' ? <AlertCircle className="w-5 h-5" /> : 
@@ -169,20 +169,20 @@ export default function ExternalSettlementWorkspace({ userId }: { userId: string
             </Card>
 
             {parsedData.length > 0 && (
-                <Card className="border-slate-200 shadow-sm overflow-hidden">
-                    <CardHeader className="bg-slate-50 border-b py-3">
+                <Card className="border-border overflow-hidden">
+                    <CardHeader className="bg-muted/50 border-b py-3">
                         <div className="flex justify-between items-center">
                             <CardTitle className="text-sm font-bold flex items-center gap-2">
-                                <TableIcon className="w-4 h-4 text-slate-500" />
+                                <TableIcon className="w-4 h-4 text-muted-foreground" />
                                 Data Preview (Grouped by AR)
                             </CardTitle>
-                            <Badge variant="secondary" className="bg-blue-100 text-blue-700 border-blue-200 font-bold">
+                            <Badge variant="secondary" className="bg-muted text-primary border-border font-bold">
                                 {parsedData.reduce((acc, curr) => acc + curr.transactions.length, 0)} Total Transactions
                             </Badge>
                         </div>
                     </CardHeader>
                     <Table>
-                        <TableHeader className="bg-slate-50/50">
+                        <TableHeader className="bg-muted/50">
                             <TableRow>
                                 <TableHead className="font-bold">AR Number</TableHead>
                                 <TableHead className="font-bold">Vendor</TableHead>
@@ -193,21 +193,21 @@ export default function ExternalSettlementWorkspace({ userId }: { userId: string
                         </TableHeader>
                         <TableBody>
                             {parsedData.slice(0, 10).map((settlement, idx) => (
-                                <TableRow key={idx} className="hover:bg-slate-50/50 transition-colors">
-                                    <TableCell className="font-mono font-bold text-blue-600">{settlement.arNo}</TableCell>
+                                <TableRow key={idx} className="hover:bg-muted/50 transition-colors">
+                                    <TableCell className="font-mono font-bold text-primary">{settlement.arNo}</TableCell>
                                     <TableCell>
                                         <div className="font-medium">{settlement.vendorName}</div>
-                                        <div className="text-[10px] text-slate-500 uppercase">{settlement.market} - {settlement.stallNo}</div>
+                                        <div className="text-[10px] text-muted-foreground uppercase">{settlement.market} - {settlement.stallNo}</div>
                                     </TableCell>
                                     <TableCell>
                                         <Badge variant="outline" className="font-mono text-[10px]">{settlement.batchNo}</Badge>
                                     </TableCell>
                                     <TableCell>
-                                        <span className="text-xs font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">
+                                        <span className="text-xs font-semibold text-muted-foreground bg-muted/50 px-2 py-0.5 rounded-full">
                                             {settlement.transactions.length} items
                                         </span>
                                     </TableCell>
-                                    <TableCell className="text-right font-bold text-slate-900">
+                                    <TableCell className="text-right font-bold text-foreground">
                                         ₱{settlement.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                                     </TableCell>
                                 </TableRow>
@@ -215,7 +215,7 @@ export default function ExternalSettlementWorkspace({ userId }: { userId: string
                         </TableBody>
                     </Table>
                     {parsedData.length > 10 && (
-                        <div className="bg-slate-50 p-3 text-center text-[10px] text-slate-500 border-t italic">
+                        <div className="bg-muted/50 p-3 text-center text-[10px] text-muted-foreground border-t italic">
                             Showing first 10 of {parsedData.length} settlements...
                         </div>
                     )}

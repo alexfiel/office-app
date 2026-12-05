@@ -97,25 +97,25 @@ export function SummaryStep({
                 {/* PARTIES SECTION */}
                 <div className="grid grid-cols-2 gap-8 border-b pb-6">
                     <div className="space-y-1">
-                        <h3 className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Previous Owner (Transferor)</h3>
+                        <h3 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">Previous Owner (Transferor)</h3>
                         <p className="font-bold text-lg uppercase">{parties.prevOwner || "N/A"}</p>
                     </div>
                     <div className="space-y-1 text-right">
-                        <h3 className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">New Owner (Transferee)</h3>
+                        <h3 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">New Owner (Transferee)</h3>
                         <p className="font-bold text-lg uppercase">{parties.newOwner || "N/A"}</p>
                     </div>
                 </div>
 
                 {/* PROPERTIES TABLE */}
                 <div className="space-y-2">
-                    <h3 className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Property Details</h3>
+                    <h3 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">Property Details</h3>
                     <PropertyTable properties={cart} />
                 </div>
 
                 {/* DOCUMENT & TRANSACTION INFO */}
                 <div className="grid grid-cols-2 gap-8 bg-muted/20 p-4 rounded-lg border border-dashed">
                     <div className="text-xs space-y-2">
-                        <h3 className="font-black uppercase text-muted-foreground">Document Reference</h3>
+                        <h3 className="font-semibold uppercase text-muted-foreground">Document Reference</h3>
                         <p className="font-bold uppercase">{documentInfo.type}</p>
                         <p className="font-mono">DOC: {documentInfo.docNo} | PAGE: {documentInfo.pageNo} | BOOK: {documentInfo.bookNo}</p>
                         <p className="italic">NOTARIZED BY: {documentInfo.notarizedBy}</p>
@@ -125,7 +125,7 @@ export function SummaryStep({
                                     href={documentInfo.document_url}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="text-[10px] font-bold text-blue-600 hover:underline flex items-center gap-1"
+                                    className="text-[10px] font-bold text-primary hover:underline flex items-center gap-1"
                                 >
                                     📄 VIEW ATTACHED PDF
                                 </a>
@@ -133,7 +133,7 @@ export function SummaryStep({
                         )}
                     </div>
                     <div className="text-xs space-y-2 text-right">
-                        <h3 className="font-black uppercase text-muted-foreground">Transaction Details</h3>
+                        <h3 className="font-semibold uppercase text-muted-foreground">Transaction Details</h3>
                         <p className="font-bold uppercase">{transactionType}</p>
                         <div className="space-y-1">
                             <p className="font-mono">
@@ -158,13 +158,13 @@ export function SummaryStep({
                 {(transactionType === "DEED OF EXTRAJUDICIAL SETTLEMENT" || transactionType === "EJS") && (
                     <div className="space-y-4 animate-in slide-in-from-left duration-500">
                         <div className="flex justify-between items-center">
-                            <h3 className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Chain of Transfers</h3>
+                            <h3 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">Chain of Transfers</h3>
                         </div>
 
                         {/* First Transfer Visualization */}
-                        <div className="p-4 border-2 border-slate-200 rounded-lg bg-slate-50 relative overflow-hidden">
+                        <div className="p-4 border-2 border-border rounded-lg bg-muted/50 relative overflow-hidden">
                             <div className="absolute top-0 left-0 w-1 bg-slate-400 h-full"></div>
-                            <p className="text-[9px] font-bold text-slate-500 uppercase tracking-wider mb-2">First Transfer (Base EJS)</p>
+                            <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-2">First Transfer (Base EJS)</p>
                             <div className="grid grid-cols-2 text-xs">
                                 <div>
                                     <p className="text-[8px] text-muted-foreground uppercase">Transferor</p>
@@ -179,9 +179,9 @@ export function SummaryStep({
 
                         {/* Subsequent Transfers */}
                         {ejsChain?.map((tx, i) => (
-                            <div key={i} className="p-4 border-2 border-blue-100 rounded-lg bg-white relative overflow-hidden shadow-sm">
+                            <div key={i} className="p-4 border-2 border-border rounded-lg bg-card relative overflow-hidden">
                                 <div className="absolute top-0 left-0 w-1 bg-blue-400 h-full"></div>
-                                <p className="text-[9px] font-bold text-blue-600 uppercase tracking-wider mb-2">Subsequent Transfer {i + 1}</p>
+                                <p className="text-[9px] font-bold text-primary uppercase tracking-wider mb-2">Subsequent Transfer {i + 1}</p>
                                 <div className="grid grid-cols-2 text-xs gap-4">
                                     <div>
                                         <p className="text-[8px] text-muted-foreground uppercase">Deceased Owner</p>
@@ -191,13 +191,13 @@ export function SummaryStep({
                                         <p className="text-[8px] text-muted-foreground uppercase">Heirs (New Owners)</p>
                                         <p className="font-bold uppercase">{tx.heirs}</p>
                                     </div>
-                                    <div className="col-span-2 pt-2 border-t border-slate-100 mt-1 flex justify-between items-center">
+                                    <div className="col-span-2 pt-2 border-t border-border mt-1 flex justify-between items-center">
                                         <div className="text-[9px]">
-                                            <span className="text-muted-foreground">SHARE:</span> <span className="font-mono font-bold text-slate-700">{tx.share}</span>
+                                            <span className="text-muted-foreground">SHARE:</span> <span className="font-mono font-bold text-muted-foreground">{tx.share}</span>
                                             <span className="mx-2 text-slate-300">|</span>
-                                            <span className="text-muted-foreground">TAX BASE:</span> <span className="font-mono font-bold text-slate-700">P {tx.taxBase.toLocaleString()}</span>
+                                            <span className="text-muted-foreground">TAX BASE:</span> <span className="font-mono font-bold text-muted-foreground">P {tx.taxBase.toLocaleString()}</span>
                                         </div>
-                                        <div className="font-bold text-blue-700">
+                                        <div className="font-bold text-primary">
                                             P {tx.basicTaxDue.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                                         </div>
                                     </div>
@@ -246,7 +246,7 @@ export function SummaryStep({
                                 <span className="font-mono">+ P {computation.interest.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
                             </div>
                         )}
-                        <div className="flex justify-between text-xl font-black border-t-2 border-black pt-2 mt-2">
+                        <div className="flex justify-between text-xl font-semibold border-t-2 border-black pt-2 mt-2">
                             <span className="font-small-caps">Total Amount Due:</span>
                             <span className="font-mono text-primary">P {(computation.totalAmountDue || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
                         </div>
@@ -279,7 +279,7 @@ export function SummaryStep({
                         <Button variant="outline" onClick={onReset} className="font-bold">
                             <RefreshCcw className="mr-2 h-4 w-4" /> NEW TRANSACTION
                         </Button>
-                        <Button onClick={handlePrint} className="min-w-[200px] font-bold bg-blue-600 hover:bg-blue-700">
+                        <Button onClick={handlePrint} className="min-w-[200px] font-bold">
                             <Printer className="mr-2 h-4 w-4" /> PRINT OFFICIAL COPY
                         </Button>
                     </>

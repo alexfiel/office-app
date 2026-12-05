@@ -571,7 +571,7 @@ export default function TransferTaxForm({ onPreview }: { onPreview?: (data: any)
     //----------------- END OF HANDLE SUBMIT ------------------
     return (
         <div className="mx-auto max-w-5xl space-y-6 print:space-y-0 print:m-0 print:p-0">
-            <h1 className="text-3xl font-bold print:hidden">New Transfer Tax Transaction</h1>
+            <h1 className="text-2xl font-semibold print:hidden">New Transfer Tax Transaction</h1>
 
             {/* EJS Modal */}
             <Dialog open={isEjsOwnerModalOpen} onOpenChange={setIsEjsOwnerModalOpen}>
@@ -958,31 +958,31 @@ export default function TransferTaxForm({ onPreview }: { onPreview?: (data: any)
                                         {isLoading ? "Searching..." : "Search"}
                                     </Button>
                                 </div>
-                                <div className="text-sm font-medium text-gray-500">
-                                    Total: <span className="text-gray-900 font-bold">{total.toLocaleString()}</span>
+                                <div className="text-sm font-medium text-muted-foreground">
+                                    Total: <span className="text-foreground font-bold">{total.toLocaleString()}</span>
                                 </div>
                             </form>
 
                             {searchResults.length > 0 && (
                                 <div className="mt-4">
-                                    <div className="overflow-x-auto border rounded-xl shadow-sm">
+                                    <div className="overflow-x-auto border rounded-xl">
                                         <table className="min-w-full divide-y divide-gray-200">
-                                            <thead className="bg-gray-50">
+                                            <thead className="bg-muted/50">
                                                 <tr>
-                                                    <th className="px-4 py-2 text-left text-xs font-semibold text-gray-600 uppercase">TD No</th>
-                                                    <th className="px-4 py-2 text-left text-xs font-semibold text-gray-600 uppercase">PIN</th>
-                                                    <th className="px-4 py-2 text-left text-xs font-semibold text-gray-600 uppercase">Owner Name</th>
-                                                    <th className="px-4 py-2 text-right text-xs font-semibold text-gray-600 uppercase">Actions</th>
+                                                    <th className="px-4 py-2 text-left text-xs font-semibold text-muted-foreground uppercase">TD No</th>
+                                                    <th className="px-4 py-2 text-left text-xs font-semibold text-muted-foreground uppercase">PIN</th>
+                                                    <th className="px-4 py-2 text-left text-xs font-semibold text-muted-foreground uppercase">Owner Name</th>
+                                                    <th className="px-4 py-2 text-right text-xs font-semibold text-muted-foreground uppercase">Actions</th>
                                                 </tr>
                                             </thead>
-                                            <tbody className="bg-white divide-y divide-gray-100">
+                                            <tbody className="bg-card divide-y divide-gray-100">
                                                 {searchResults.map((item) => {
                                                     const isAdded = cart.some(c => c.id === item.id);
                                                     return (
-                                                        <tr key={item.id} className={`hover:bg-gray-50 ${isAdded ? 'bg-green-50/50 text-muted-foreground' : ''}`}>
+                                                        <tr key={item.id} className={`hover:bg-muted/50 ${isAdded ? 'bg-green-50/50 text-muted-foreground' : ''}`}>
                                                             <td className="px-4 py-2 text-sm">{item.taxdecnumber}</td>
-                                                            <td className="px-4 py-2 text-sm text-gray-600">{item.pin}</td>
-                                                            <td className="px-4 py-2 text-sm text-gray-600">{item.owner}</td>
+                                                            <td className="px-4 py-2 text-sm text-muted-foreground">{item.pin}</td>
+                                                            <td className="px-4 py-2 text-sm text-muted-foreground">{item.owner}</td>
                                                             <td className="px-4 py-2 text-right">
                                                                 <Button
                                                                     size="sm"
@@ -1001,8 +1001,8 @@ export default function TransferTaxForm({ onPreview }: { onPreview?: (data: any)
                                         </table>
                                     </div>
 
-                                    <div className="mt-4 flex items-center justify-between bg-gray-50 p-3 rounded-lg border">
-                                        <div className="flex items-center gap-2 text-sm text-gray-600">
+                                    <div className="mt-4 flex items-center justify-between bg-muted/50 p-3 rounded-lg border">
+                                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                             <span>Show</span>
                                             <select
                                                 value={limit}
@@ -1020,7 +1020,7 @@ export default function TransferTaxForm({ onPreview }: { onPreview?: (data: any)
                                         </div>
 
                                         <div className="flex items-center gap-4">
-                                            <span className="text-sm text-gray-600">
+                                            <span className="text-sm text-muted-foreground">
                                                 Page <strong>{page}</strong> of <strong>{totalPages}</strong>
                                             </span>
                                             <div className="flex gap-2">
@@ -1029,7 +1029,7 @@ export default function TransferTaxForm({ onPreview }: { onPreview?: (data: any)
                                                     size="sm"
                                                     disabled={page === 1 || isLoading}
                                                     onClick={() => setPage(prev => prev - 1)}
-                                                    className="bg-white"
+                                                    className="bg-card"
                                                 >
                                                     Previous
                                                 </Button>
@@ -1038,7 +1038,7 @@ export default function TransferTaxForm({ onPreview }: { onPreview?: (data: any)
                                                     size="sm"
                                                     disabled={page === totalPages || isLoading}
                                                     onClick={() => setPage(prev => prev + 1)}
-                                                    className="bg-white"
+                                                    className="bg-card"
                                                 >
                                                     Next
                                                 </Button>
@@ -1373,10 +1373,10 @@ export default function TransferTaxForm({ onPreview }: { onPreview?: (data: any)
                                     </div>
 
                                     {transactionType === "Deed of Extrajudicial Settlement" && (
-                                        <div className="mt-6 border p-4 rounded-md bg-slate-50 border-slate-200">
+                                        <div className="mt-6 border p-4 rounded-md bg-muted/50 border-border">
                                             <div className="flex justify-between items-center mb-4">
-                                                <h3 className="text-sm font-semibold text-slate-800 uppercase tracking-wide">Subsequent Transfers</h3>
-                                                <Button size="sm" variant="outline" className="bg-white" onClick={() => setIsSubTransferModalOpen(true)}>
+                                                <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide">Subsequent Transfers</h3>
+                                                <Button size="sm" variant="outline" className="bg-card" onClick={() => setIsSubTransferModalOpen(true)}>
                                                     + Add Secondary Transfer
                                                 </Button>
                                             </div>
@@ -1385,11 +1385,11 @@ export default function TransferTaxForm({ onPreview }: { onPreview?: (data: any)
                                             ) : (
                                                 <div className="space-y-3">
                                                     {ejsChain.map((transfer, idx) => (
-                                                        <div key={idx} className="border border-slate-200 p-3 bg-white rounded flex justify-between items-center shadow-sm">
+                                                        <div key={idx} className="border border-border p-3 bg-card rounded flex justify-between items-center">
                                                             <div>
-                                                                <p className="font-bold text-sm text-slate-800">{transfer.title} <span className="font-normal text-slate-500">({transfer.type})</span></p>
-                                                                <p className="text-xs text-slate-600 mt-1">Transferee: <strong>{transfer.transferee}</strong></p>
-                                                                <p className="text-xs text-slate-600">Amount Due: <strong className="text-primary">P {transfer.totalAmountDue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></p>
+                                                                <p className="font-bold text-sm text-foreground">{transfer.title} <span className="font-normal text-muted-foreground">({transfer.type})</span></p>
+                                                                <p className="text-xs text-muted-foreground mt-1">Transferee: <strong>{transfer.transferee}</strong></p>
+                                                                <p className="text-xs text-muted-foreground">Amount Due: <strong className="text-primary">P {transfer.totalAmountDue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></p>
                                                             </div>
                                                             <Button variant="ghost" className="text-red-500 hover:text-red-700 hover:bg-red-50" size="sm" onClick={() => setEjsChain(prev => prev.filter((_, i) => i !== idx))}>
                                                                 Remove
@@ -1407,11 +1407,11 @@ export default function TransferTaxForm({ onPreview }: { onPreview?: (data: any)
                                 <div>
                                     <h4 className="text-sm font-semibold text-muted-foreground mb-3">Attached Document Preview</h4>
                                     {uploadedUrl ? (
-                                        <a href={uploadedUrl} target="_blank" rel="noreferrer" className="relative group block w-full max-w-[280px] h-[360px] border rounded-md overflow-hidden shadow-sm transition-transform hover:scale-[1.02] bg-white">
+                                        <a href={uploadedUrl} target="_blank" rel="noreferrer" className="relative group block w-full max-w-[280px] h-[360px] border rounded-md overflow-hidden transition-transform hover:scale-[1.02] bg-card">
                                             {/* pointer-events-none prevents iframe from capturing the click so the anchor tag works correctly */}
                                             <iframe src={`${uploadedUrl}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`} className="w-full h-full pointer-events-none" />
                                             <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
-                                                <div className="bg-white/95 text-black px-4 py-2 rounded shadow-sm text-sm font-bold opacity-0 group-hover:opacity-100 transition-opacity">
+                                                <div className="bg-card/95 text-black px-4 py-2 rounded text-sm font-bold opacity-0 group-hover:opacity-100 transition-opacity">
                                                     Click to Open PDF
                                                 </div>
                                             </div>
@@ -1471,7 +1471,7 @@ export default function TransferTaxForm({ onPreview }: { onPreview?: (data: any)
                                     <Button variant="outline" onClick={handleReset}>Start New Transaction</Button>
                                     <div className="space-x-2">
                                         <Button variant="outline" onClick={handlePreview}>👁️ Preview Invoice</Button>
-                                        <Button onClick={handlePreview} className="bg-blue-600 hover:bg-blue-700 min-w-[150px]">🖨️ Print PDF</Button>
+                                        <Button onClick={handlePreview} className=" min-w-[150px]">🖨️ Print PDF</Button>
                                     </div>
                                 </>
                             )}

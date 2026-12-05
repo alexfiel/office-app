@@ -9,14 +9,14 @@ export default function EditTransferTaxView({ initialData }: { initialData: any 
 
     if (previewData) {
         return (
-            <div className="absolute inset-0 z-50 bg-gray-50 overflow-auto rounded-tl-xl md:rounded-tl-none">
+            <div className="absolute inset-0 z-50 bg-muted/50 overflow-auto rounded-tl-xl md:rounded-tl-none">
                 <InvoicePreview data={previewData} onBack={() => setPreviewData(null)} />
             </div>
         )
     }
 
     return (
-        <div className="flex-1 space-y-4 border rounded-lg p-4 bg-white shadow-sm">
+        <div className="flex-1 space-y-4 border rounded-lg p-4 bg-card">
             <EditTransferTaxForm initialData={initialData} onPreview={setPreviewData} />
         </div>
     )

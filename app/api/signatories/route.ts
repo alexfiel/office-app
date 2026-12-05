@@ -9,6 +9,7 @@ import {
   seedDefaultHeadOfOffice,
 } from "@/lib/actions/signatory-actions";
 import { auth } from "@/auth";
+import { canManageSignatories } from "@/lib/signatories";
 
 export async function GET(req: Request) {
   try {
@@ -23,7 +24,8 @@ export async function GET(req: Request) {
 
     const res = await getAllSignatories();
     if (!res.success) {
-      return NextResponse.json({ message: res.error }, { status: 500 });
+      const forbidden = res.error?.startsWith("Only admins and approvers");
+      return NextResponse.json({ message: res.error }, { status: forbidden ? 403 : 500 });
     }
 
     return NextResponse.json(res, { status: 200 });
@@ -38,7 +40,7 @@ export async function POST(req: Request) {
   try {
     const session = await auth();
     const userRole = (session?.user as { role?: string })?.role;
-    if (!session?.user || userRole !== "ADMIN") {
+    if (!session?.user || !canManageSignatories(userRole)) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 
@@ -69,7 +71,7 @@ export async function PUT(req: Request) {
   try {
     const session = await auth();
     const userRole = (session?.user as { role?: string })?.role;
-    if (!session?.user || userRole !== "ADMIN") {
+    if (!session?.user || !canManageSignatories(userRole)) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 
@@ -105,7 +107,7 @@ export async function DELETE(req: Request) {
   try {
     const session = await auth();
     const userRole = (session?.user as { role?: string })?.role;
-    if (!session?.user || userRole !== "ADMIN") {
+    if (!session?.user || !canManageSignatories(userRole)) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 

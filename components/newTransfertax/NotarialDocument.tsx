@@ -169,17 +169,17 @@ export function NotarialDocument() {
 
     return (
         <div className="max-w-3xl mx-auto py-8 px-4 sm:px-6">
-            <Card className="border-2 shadow-lg rounded-2xl overflow-hidden bg-white">
-                <div className="bg-gradient-to-r from-blue-50 to-indigo-50/50 pt-8 pb-6 px-6 border-b">
+            <Card className="border-2 rounded-2xl overflow-hidden bg-card">
+                <div className=" pt-8 pb-6 px-6 border-b">
                     <CardHeader className="text-center space-y-4 p-0">
-                        <div className="mx-auto bg-white w-16 h-16 rounded-full flex items-center justify-center shadow-sm border border-blue-100">
-                            <FileText className="w-8 h-8 text-blue-600" />
+                        <div className="mx-auto bg-card w-16 h-16 rounded-full flex items-center justify-center border border-border">
+                            <FileText className="w-8 h-8 text-primary" />
                         </div>
                         <div className="space-y-1.5">
-                            <CardTitle className="text-2xl font-bold tracking-tight text-gray-900">
+                            <CardTitle className="text-2xl font-bold tracking-tight text-foreground">
                                 Upload Notarial Document
                             </CardTitle>
-                            <CardDescription className="text-base text-gray-500 max-w-md mx-auto">
+                            <CardDescription className="text-base text-muted-foreground max-w-md mx-auto">
                                 Please upload the scanned PDF copy of the notarial document to begin the new transfer tax assessment.
                             </CardDescription>
                         </div>
@@ -194,20 +194,20 @@ export function NotarialDocument() {
                             onDrop={handleDrop}
                             onClick={() => fileInputRef.current?.click()}
                             className={`border-2 border-dashed rounded-2xl p-10 flex flex-col items-center justify-center transition-all duration-200 ease-in-out cursor-pointer min-h-[280px] ${isDragging
-                                ? "border-blue-500 bg-blue-50 scale-[1.02]"
-                                : "border-gray-300 hover:border-gray-400 bg-gray-50 hover:bg-gray-100/50"
+                                ? "border-blue-500 bg-muted scale-[1.02]"
+                                : "border-border hover:border-gray-400 bg-muted/50 hover:bg-muted/50"
                                 }`}
                         >
-                            <div className={`p-4 rounded-full shadow-sm mb-5 transition-colors ${isDragging ? "bg-blue-100" : "bg-white"}`}>
-                                <UploadCloud className={`w-10 h-10 ${isDragging ? "text-blue-600" : "text-gray-400"}`} />
+                            <div className={`p-4 rounded-full mb-5 transition-colors ${isDragging ? "bg-muted" : "bg-card"}`}>
+                                <UploadCloud className={`w-10 h-10 ${isDragging ? "text-primary" : "text-muted-foreground"}`} />
                             </div>
-                            <h3 className="text-lg font-semibold text-gray-800 mb-2">
+                            <h3 className="text-lg font-semibold text-foreground mb-2">
                                 Click or drag document here
                             </h3>
-                            <p className="text-sm text-gray-500 mb-6 text-center max-w-xs">
+                            <p className="text-sm text-muted-foreground mb-6 text-center max-w-xs">
                                 Support for single or multi-page PDF documents. Maximum file size 10MB.
                             </p>
-                            <Button type="button" variant="outline" className="pointer-events-none bg-white font-medium shadow-sm">
+                            <Button type="button" variant="outline" className="pointer-events-none bg-card font-medium">
                                 Browse Files
                             </Button>
                             <input
@@ -219,32 +219,32 @@ export function NotarialDocument() {
                             />
                         </div>
                     ) : (
-                        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200/60 rounded-2xl p-6 relative overflow-hidden group flex flex-col md:flex-row gap-6 items-center">
+                        <div className=" border border-border rounded-2xl p-6 relative overflow-hidden group flex flex-col md:flex-row gap-6 items-center">
                             {/* Decorative background element */}
                             <div className="absolute -right-6 -top-6 w-24 h-24 bg-blue-500/10 rounded-full blur-2xl group-hover:bg-blue-500/20 transition-all pointer-events-none"></div>
                             
                             {/* PDF Thumbnail */}
                             {previewUrl && (
-                                <div className="relative border border-gray-200 rounded shadow-sm overflow-hidden shrink-0 bg-white flex items-center justify-center min-h-[160px] min-w-[120px]">
+                                <div className="relative border border-border rounded overflow-hidden shrink-0 bg-card flex items-center justify-center min-h-[160px] min-w-[120px]">
                                     <PdfPreview previewUrl={previewUrl} />
                                 </div>
                             )}
 
                             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 relative z-10 w-full">
                                 <div className="flex items-center gap-4">
-                                    <div className="bg-white p-3.5 rounded-xl shadow-sm border border-blue-100 hidden sm:block">
-                                        <File className="w-8 h-8 text-blue-600" />
+                                    <div className="bg-card p-3.5 rounded-xl border border-border hidden sm:block">
+                                        <File className="w-8 h-8 text-primary" />
                                     </div>
                                     <div className="space-y-1">
-                                        <h4 className="text-sm font-semibold text-gray-900 line-clamp-1 max-w-[200px] sm:max-w-[320px]" title={selectedFile?.name || recoveredFileName || "Uploaded Document"}>
+                                        <h4 className="text-sm font-semibold text-foreground line-clamp-1 max-w-[200px] sm:max-w-[320px]" title={selectedFile?.name || recoveredFileName || "Uploaded Document"}>
                                             {selectedFile?.name || recoveredFileName || "Uploaded Document"}
                                         </h4>
                                         <div className="flex items-center gap-2 mt-1">
-                                            <span className="text-xs font-medium text-blue-600 bg-blue-100/50 px-2 py-0.5 rounded-md">
+                                            <span className="text-xs font-medium text-primary bg-muted px-2 py-0.5 rounded-md">
                                                 PDF Document
                                             </span>
                                             {selectedFile && (
-                                                <span className="text-xs text-gray-500">
+                                                <span className="text-xs text-muted-foreground">
                                                     {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
                                                 </span>
                                             )}
@@ -260,7 +260,7 @@ export function NotarialDocument() {
                                                 e.preventDefault();
                                                 window.open(previewUrl, "_blank");
                                             }}
-                                            className="h-9 px-4 bg-white text-blue-600 border-blue-200 hover:bg-blue-50 hover:text-blue-700 font-medium z-20 shadow-sm"
+                                            className="h-9 px-4 bg-card text-primary border-border hover:bg-muted hover:text-primary font-medium z-20"
                                         >
                                             View Full PDF
                                         </Button>
@@ -269,7 +269,7 @@ export function NotarialDocument() {
                                         variant="ghost"
                                         size="icon"
                                         onClick={clearSelection}
-                                        className="text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-full h-9 w-9 shrink-0 z-20"
+                                        className="text-muted-foreground hover:text-red-600 hover:bg-red-50 rounded-full h-9 w-9 shrink-0 z-20"
                                         title="Remove document"
                                     >
                                         <X className="w-5 h-5" />
@@ -281,19 +281,19 @@ export function NotarialDocument() {
 
                     {/* Notarial Document Details Form */}
                     <div className="mt-8 space-y-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                        <div className="flex items-center gap-2 border-b pb-2 border-gray-200/60">
-                            <h3 className="text-lg font-semibold text-gray-800">Notarial Document Details</h3>
+                        <div className="flex items-center gap-2 border-b pb-2 border-border/60">
+                            <h3 className="text-lg font-semibold text-foreground">Notarial Document Details</h3>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                             <div className="space-y-2">
-                                <Label htmlFor="documentName" className="text-sm font-medium text-gray-700">Document Title</Label>
+                                <Label htmlFor="documentName" className="text-sm font-medium text-muted-foreground">Document Title</Label>
                                 <Input
                                     id="documentName"
                                     list="documentTitles"
                                     placeholder="e.g. Deed of Absolute Sale"
                                     value={documentName}
                                     onChange={(e) => setDocumentName(e.target.value)}
-                                    className="bg-gray-50/50 focus:bg-white shadow-sm"
+                                    className="bg-muted/50 focus:bg-card"
                                 />
                                 <datalist id="documentTitles">
                                     <option value="Deed of Absolute Sale" />
@@ -306,9 +306,9 @@ export function NotarialDocument() {
                                 </datalist>
                             </div>
                             <div className="space-y-2">
-                                <Label htmlFor="documentType" className="text-sm font-medium text-gray-700">Document Type</Label>
+                                <Label htmlFor="documentType" className="text-sm font-medium text-muted-foreground">Document Type</Label>
                                 <Select value={documentType} onValueChange={setDocumentType}>
-                                    <SelectTrigger id="documentType" className="bg-gray-50/50 focus:bg-white shadow-sm w-full" suppressHydrationWarning>
+                                    <SelectTrigger id="documentType" className="bg-muted/50 focus:bg-card w-full" suppressHydrationWarning>
                                         <SelectValue placeholder="Select Document Type" />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -321,53 +321,53 @@ export function NotarialDocument() {
                             </div>
                             {documentType === "Court" ? (
                                 <div className="space-y-2 md:col-span-2">
-                                    <Label htmlFor="caseNo" className="text-sm font-medium text-gray-700">Case No.</Label>
+                                    <Label htmlFor="caseNo" className="text-sm font-medium text-muted-foreground">Case No.</Label>
                                     <Input
                                         id="caseNo"
                                         placeholder="e.g. 12345-67"
                                         value={caseNo}
                                         onChange={(e) => setCaseNo(e.target.value)}
-                                        className="bg-gray-50/50 focus:bg-white shadow-sm"
+                                        className="bg-muted/50 focus:bg-card"
                                     />
                                 </div>
                             ) : (
                                 <div className="space-y-2 md:col-span-2">
                                     <div className="grid grid-cols-3 gap-4">
                                         <div className="space-y-2">
-                                            <Label htmlFor="docNo" className="text-sm font-medium text-gray-700">Doc No.</Label>
+                                            <Label htmlFor="docNo" className="text-sm font-medium text-muted-foreground">Doc No.</Label>
                                             <Input
                                                 id="docNo"
                                                 placeholder="e.g. 123"
                                                 value={docNo}
                                                 onChange={(e) => setDocNo(e.target.value)}
-                                                className="bg-gray-50/50 focus:bg-white shadow-sm"
+                                                className="bg-muted/50 focus:bg-card"
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <Label htmlFor="pageNo" className="text-sm font-medium text-gray-700">Page No.</Label>
+                                            <Label htmlFor="pageNo" className="text-sm font-medium text-muted-foreground">Page No.</Label>
                                             <Input
                                                 id="pageNo"
                                                 placeholder="e.g. 45"
                                                 value={pageNo}
                                                 onChange={(e) => setPageNo(e.target.value)}
-                                                className="bg-gray-50/50 focus:bg-white shadow-sm"
+                                                className="bg-muted/50 focus:bg-card"
                                             />
                                         </div>
                                         <div className="space-y-2">
-                                            <Label htmlFor="bookNo" className="text-sm font-medium text-gray-700">Book No.</Label>
+                                            <Label htmlFor="bookNo" className="text-sm font-medium text-muted-foreground">Book No.</Label>
                                             <Input
                                                 id="bookNo"
                                                 placeholder="e.g. 12"
                                                 value={bookNo}
                                                 onChange={(e) => setBookNo(e.target.value)}
-                                                className="bg-gray-50/50 focus:bg-white shadow-sm"
+                                                className="bg-muted/50 focus:bg-card"
                                             />
                                         </div>
                                     </div>
                                 </div>
                             )}
                             <div className="space-y-2">
-                                <Label htmlFor="notarialDate" className="text-sm font-medium text-gray-700">
+                                <Label htmlFor="notarialDate" className="text-sm font-medium text-muted-foreground">
                                     {documentType === "Court" ? "Date of Registration of Document" : "Notarial Date"}
                                 </Label>
                                 <Input
@@ -375,32 +375,32 @@ export function NotarialDocument() {
                                     type="date"
                                     value={notarialDate}
                                     onChange={(e) => setNotarialDate(e.target.value)}
-                                    className="bg-gray-50/50 focus:bg-white shadow-sm text-gray-700"
+                                    className="bg-muted/50 focus:bg-card text-muted-foreground"
                                 />
                             </div>
                             <div className="space-y-2 md:col-span-2">
-                                <Label htmlFor="notarizedBy" className="text-sm font-medium text-gray-700">Notarized By (Notary Public)</Label>
+                                <Label htmlFor="notarizedBy" className="text-sm font-medium text-muted-foreground">Notarized By (Notary Public)</Label>
                                 <Input
                                     id="notarizedBy"
                                     placeholder="e.g. Atty. Juan Dela Cruz"
                                     value={notarizedBy}
                                     onChange={(e) => setNotarizedBy(e.target.value)}
-                                    className="bg-gray-50/50 focus:bg-white shadow-sm"
+                                    className="bg-muted/50 focus:bg-card"
                                 />
                             </div>
                         </div>
                     </div>
                 </CardContent>
 
-                <CardFooter className="px-6 py-5 border-t bg-gray-50/50 flex flex-col sm:flex-row justify-between items-center gap-4">
-                    <p className="text-xs text-gray-500 font-medium">
+                <CardFooter className="px-6 py-5 border-t bg-muted/50 flex flex-col sm:flex-row justify-between items-center gap-4">
+                    <p className="text-xs text-muted-foreground font-medium">
                         Step 1 of 4 • Document Upload
                     </p>
                     <Button
                         size="lg"
                         onClick={handleNext}
                         disabled={!isFormValid || isSubmitting}
-                        className="w-full sm:w-auto font-semibold shadow-sm transition-all"
+                        className="w-full sm:w-auto font-semibold transition-all"
                     >
                         {isSubmitting ? "Uploading..." : "Next Step"}
                         {!isSubmitting && <ArrowRight className="w-4 h-4 ml-2" />}

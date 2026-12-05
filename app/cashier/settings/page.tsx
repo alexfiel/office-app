@@ -1,14 +1,5 @@
 import { FundCategoryManager } from "@/components/cashier/fund-category-manager";
 import { Metadata } from "next";
-import Link from "next/link";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
 
 import { auth } from "@/auth";
 
@@ -22,24 +13,11 @@ export default async function CashierSettingsPage() {
   const isAdmin = (session?.user as any)?.role === "ADMIN";
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink asChild>
-              <Link href="/">Main Menu</Link>
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>Cashier Settings</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+    <div className="flex flex-col gap-6">
       
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Cashier Settings</h1>
-        <p className="text-muted-foreground mt-2">
+        <h1 className="text-2xl font-semibold tracking-tight">Cashier Settings</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           Manage system lookup data such as fund types and collection categories.
         </p>
       </div>

@@ -1,6 +1,4 @@
-import { AppSidebar } from "@/components/app-sidebar"
-import { SiteHeader } from "@/components/site-header"
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
+import { PageShell } from "@/components/page-shell"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { AddPropertyDetails } from "@/components/addPropertyDetails"
@@ -20,28 +18,17 @@ export default async function RealPropertyPage() {
   };
 
   return (
-    <SidebarProvider
-      style={
-        {
-          "--sidebar-width": "calc(var(--spacing) * 72)",
-          "--header-height": "calc(var(--spacing) * 12)",
-        } as React.CSSProperties
-      }
-    >
-      <AppSidebar variant="inset" user={user} />
-      <SidebarInset>
-        <SiteHeader />
-        <div className="flex flex-1 flex-col p-6 lg:p-10">
+    <PageShell user={user}>
+        <div className="flex flex-1 flex-col">
           <div className="mb-6">
-            <h1 className="text-3xl font-bold tracking-tight">Real Property Details</h1>
-            <p className="text-muted-foreground mt-2">Enter the new real property information.</p>
+            <h1 className="text-2xl font-semibold tracking-tight">Real Property Details</h1>
+            <p className="mt-1 text-sm text-muted-foreground">Enter the new real property information.</p>
           </div>
           <div className="flex-1 space-y-4">
             <AddPropertyDetails />
 
           </div>
         </div>
-      </SidebarInset>
-    </SidebarProvider>
+      </PageShell>
   )
 }

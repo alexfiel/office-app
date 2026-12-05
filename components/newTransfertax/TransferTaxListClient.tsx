@@ -1,15 +1,13 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { deleteTransferTax, recomputeTransferTax, getPaginatedTransferTaxes, updateNotarialDocumentAttachment, voidTransferTaxTransaction, requestTransactionOverride } from "@/lib/actions/transfertax-actions";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { uploadFile } from "@/lib/upload/upload-action";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Trash2, Edit, Calculator, FileText, Clock, CheckCircle, RefreshCw, ChevronLeft, ChevronRight, Search, LayoutGrid, List, Paperclip, Loader2, Receipt, Ban, ShieldCheck, CheckCircle2 } from "lucide-react";
+import { Trash2, Edit, FileText, RefreshCw, ChevronLeft, ChevronRight, Search, Paperclip, Loader2, Receipt, Ban, ShieldCheck, MoreHorizontal, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import {
     AlertDialog,
@@ -23,15 +21,28 @@ import {
 } from "@/components/ui/alert-dialog";
 import { format } from "date-fns";
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue
-} from "@/components/ui/select";
-import { AppSidebar } from "@/components/app-sidebar";
-import { SiteHeader } from "@/components/site-header";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+import { formatPeso } from "@/lib/format";
+import {
+    STATUS_FILTERS,
+    STATUS_LABEL,
+    isExpired,
+    isMaxInterest,
+    primaryAction,
+    rowPermissions,
+    statusOf,
+    transfereeSummary,
+    type TaxStatus,
+} from "@/lib/transfer-tax-row";
+import { PageHeader, PageShell } from "@/components/page-shell";
+import { TransferTaxListTabs } from "@/components/transfer-tax-list-tabs";
 import { TransferTaxEditDialog } from "./TransferTaxEditDialog";
 import { TransferTaxPaymentDialog } from "./TransferTaxPaymentDialog";
 import { TransferTaxApprovalDialog } from "./TransferTaxApprovalDialog";
@@ -52,7 +63,6 @@ export function TransferTaxListClient({ user }: { user: any }) {
     const [approvingTax, setApprovingTax] = useState<any | null>(null);
     const [statusFilter, setStatusFilter] = useState<string>("all");
     const [searchQuery, setSearchQuery] = useState("");
-    const [viewMode, setViewMode] = useState<"list" | "cards">("list");
     
     // Pagination state
     const [currentPage, setCurrentPage] = useState(1);
@@ -62,6 +72,8 @@ export function TransferTaxListClient({ user }: { user: any }) {
 
     // Upload state
     const [uploadingDocId, setUploadingDocId] = useState<string | null>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const uploadTargetRef = useRef<string | null>(null);
 
     const [overrideAction, setOverrideAction] = useState<{ taxId: string; actionType: string } | null>(null);
     const [overrideReason, setOverrideReason] = useState("");
@@ -258,523 +270,330 @@ export function TransferTaxListClient({ user }: { user: any }) {
 
     // Removed hardcoded user
 
+    // Non-admins need an approved override before editing, voiding or deleting.
+    const guarded = (tax: any, action: "EDIT" | "VOID" | "DELETE", run: () => void) => {
+        if (user.role !== "ADMIN" && !hasApprovedOverride(tax, action)) {
+            setOverrideAction({ taxId: tax.id, actionType: action });
+        } else {
+            run();
+        }
+    };
+
+    const openAttachment = (tax: any) => {
+        if (tax.notarialDocument?.document_url) {
+            window.open(tax.notarialDocument.document_url, "_blank");
+        } else {
+            uploadTargetRef.current = tax.t_NotarialId;
+            fileInputRef.current?.click();
+        }
+    };
+
+    const canApprove = user?.role === "APPROVER" || user?.role === "ADMIN";
+
+    const primaryButton = (tax: any, className?: string) => {
+        const status = statusOf(tax.t_status);
+        const action = primaryAction(status);
+        if (action === "pay") {
+            return (
+                <Button size="sm" className={className} onClick={() => setPaymentTax(tax)}>
+                    <Receipt /> Record payment
+                </Button>
+            );
+        }
+        if (action === "review") {
+            return (
+                <Button size="sm" variant="outline" className={className} onClick={() => setApprovingTax(tax)}>
+                    <ShieldCheck /> {canApprove ? "Review" : "Details"}
+                </Button>
+            );
+        }
+        return (
+            <Button size="sm" variant="outline" className={className} onClick={() => handleViewComputation(tax)} disabled={isRecomputingId === tax.id}>
+                {isRecomputingId === tax.id ? <Loader2 className="animate-spin" /> : <FileText />} Open
+            </Button>
+        );
+    };
+
+    const rowMenu = (tax: any) => {
+        const status = statusOf(tax.t_status);
+        const can = rowPermissions(status);
+        const hasFile = !!tax.notarialDocument?.document_url;
+        return (
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="size-9 shrink-0" aria-label={`More actions for ${tax.t_controlNumber}`}>
+                        {uploadingDocId === tax.t_NotarialId || recomputingId === tax.id ? <Loader2 className="animate-spin" /> : <MoreHorizontal />}
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-52">
+                    <DropdownMenuItem onClick={() => handleViewComputation(tax)}>
+                        <FileText /> Open computation
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setApprovingTax(tax)}>
+                        <ShieldCheck /> {canApprove ? "Review & approve" : "Assessment details"}
+                    </DropdownMenuItem>
+                    {can.pay && (
+                        <DropdownMenuItem onClick={() => setPaymentTax(tax)}>
+                            <Receipt /> Record payment
+                        </DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem onClick={() => openAttachment(tax)} disabled={uploadingDocId === tax.t_NotarialId}>
+                        <Paperclip /> {hasFile ? "View attachment" : "Upload attachment (PDF)"}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => handleRecompute(tax.id)} disabled={!can.recompute || recomputingId === tax.id}>
+                        <RefreshCw /> Recompute penalties
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => guarded(tax, "EDIT", () => setEditingTax(tax))} disabled={!can.edit}>
+                        <Edit /> Edit
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => guarded(tax, "VOID", () => setVoidId(tax.id))} disabled={!can.void}>
+                        <Ban /> Void
+                    </DropdownMenuItem>
+                    <DropdownMenuItem variant="destructive" onClick={() => guarded(tax, "DELETE", () => setDeleteId(tax.id))} disabled={!can.delete}>
+                        <Trash2 /> Delete
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
+        );
+    };
+
+    const validUntil = (tax: any) => {
+        const status = statusOf(tax.t_status);
+        if (isMaxInterest(tax.t_validity)) return <span>Max interest</span>;
+        const expired = status !== "paid" && status !== "voided" && isExpired(tax.t_validity);
+        return (
+            <span className={cn(expired && "text-amber-700 dark:text-amber-400")}>
+                {format(new Date(tax.t_validity), "MMM d, yyyy")}
+                {expired && " · expired"}
+            </span>
+        );
+    };
+
+    const from = taxes.length > 0 ? (currentPage - 1) * ITEMS_PER_PAGE + 1 : 0;
+    const to = Math.min(currentPage * ITEMS_PER_PAGE, totalItems);
+
     return (
-        <SidebarProvider
-            style={{
-                "--sidebar-width": "calc(var(--spacing) * 72)",
-                "--header-height": "calc(var(--spacing) * 12)",
-            } as React.CSSProperties}
-        >
-            <AppSidebar variant="inset" user={user} />
-            <SidebarInset>
-                <SiteHeader />
-                <div className="flex flex-1 flex-col p-6 lg:p-10">
-                    <div className="flex justify-between items-center mb-6">
-                        <div>
-                            <h1 className="text-3xl font-bold tracking-tight">Transfer Tax Transactions</h1>
-                            <p className="text-muted-foreground mt-2">Manage and audit all computed transfer tax transactions.</p>
-                        </div>
-                        <Button onClick={() => router.push("/newTransferTax")} className="bg-blue-600 hover:bg-blue-700 shadow-sm">
-                            New Computation
-                        </Button>
+        <PageShell user={user}>
+            <PageHeader
+                title="Transactions"
+                description="Review, approve and record payment for computed transfer tax."
+                actions={
+                    <Button onClick={() => router.push("/newTransferTax")} className="hidden sm:inline-flex">
+                        <Plus /> New computation
+                    </Button>
+                }
+            />
+            <TransferTaxListTabs />
+
+            <input
+                ref={fileInputRef}
+                type="file"
+                accept=".pdf,application/pdf"
+                className="hidden"
+                onChange={(e) => uploadTargetRef.current && handleFileUpload(e, uploadTargetRef.current)}
+            />
+
+            {/* Toolbar: sticks under the header while scrolling on phones */}
+            <div className="sticky top-14 z-10 -mx-4 space-y-3 border-b bg-background/95 px-4 pb-3 pt-1 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:pt-0 sm:backdrop-blur-none">
+                <div className="relative">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                        type="search"
+                        inputMode="search"
+                        placeholder="Search control no., name, amount…"
+                        className="h-10 pl-9 pr-9"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        aria-label="Search transactions"
+                    />
+                    {searchQuery && (
+                        <button
+                            type="button"
+                            onClick={() => setSearchQuery("")}
+                            className="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                            aria-label="Clear search"
+                        >
+                            <X className="size-4" />
+                        </button>
+                    )}
+                </div>
+                <div className="flex items-center gap-3">
+                    <div role="tablist" aria-label="Filter by status" className="-mx-1 flex flex-1 gap-1.5 overflow-x-auto px-1 [scrollbar-width:none]">
+                        {STATUS_FILTERS.map((f) => (
+                            <button
+                                key={f.value}
+                                role="tab"
+                                aria-selected={statusFilter === f.value}
+                                onClick={() => setStatusFilter(f.value)}
+                                className={cn(
+                                    "h-8 shrink-0 rounded-full border px-3 text-sm transition-colors",
+                                    statusFilter === f.value
+                                        ? "border-foreground bg-foreground text-background"
+                                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                                )}
+                            >
+                                {f.label}
+                            </button>
+                        ))}
                     </div>
+                    <span className="hidden shrink-0 text-sm text-muted-foreground sm:block" aria-live="polite">
+                        {isLoading ? "Loading…" : `${totalItems.toLocaleString()} ${totalItems === 1 ? "record" : "records"}`}
+                    </span>
+                </div>
+            </div>
 
-                    <Card className="border shadow-sm rounded-xl overflow-hidden flex-1">
-                        <div className="p-4 border-b bg-white flex flex-wrap items-center justify-between gap-4">
-                            <div className="flex flex-1 items-center gap-3 min-w-[280px] max-w-2xl">
-                                <div className="relative flex-1">
-                                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
-                                    <Input
-                                        type="text"
-                                        placeholder="Search by transferee, transferor, control no, amount due..."
-                                        className="pl-9 bg-gray-50/50"
-                                        value={searchQuery}
-                                        onChange={(e) => setSearchQuery(e.target.value)}
-                                        disabled={isLoading}
-                                    />
-                                </div>
-                                <Select
-                                    value={statusFilter}
-                                    onValueChange={(val) => setStatusFilter(val)}
-                                >
-                                    <SelectTrigger className="w-[175px] bg-gray-50/50 shrink-0">
-                                        <SelectValue placeholder="All Statuses" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all">All Statuses</SelectItem>
-                                        <SelectItem value="pending approval">Pending Approval</SelectItem>
-                                        <SelectItem value="approved">Approved</SelectItem>
-                                        <SelectItem value="paid">Paid</SelectItem>
-                                        <SelectItem value="voided">Voided</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="flex bg-gray-100 p-1 rounded-md shrink-0">
-                                <Button
-                                    variant={viewMode === "list" ? "default" : "ghost"}
-                                    size="sm"
-                                    className={`h-8 px-3 ${viewMode === "list" ? "bg-white shadow-sm text-gray-900 hover:bg-white" : "text-gray-500 hover:text-gray-900"}`}
-                                    onClick={() => setViewMode("list")}
-                                >
-                                    <List className="w-4 h-4 mr-2" />
-                                    View by List
-                                </Button>
-                                <Button
-                                    variant={viewMode === "cards" ? "default" : "ghost"}
-                                    size="sm"
-                                    className={`h-8 px-3 ${viewMode === "cards" ? "bg-white shadow-sm text-gray-900 hover:bg-white" : "text-gray-500 hover:text-gray-900"}`}
-                                    onClick={() => setViewMode("cards")}
-                                >
-                                    <LayoutGrid className="w-4 h-4 mr-2" />
-                                    View by Cards
-                                </Button>
-                            </div>
+            <div className="mt-4 pb-20 sm:pb-0">
+                {isLoading ? (
+                    <div className="space-y-2" aria-busy="true">
+                        {Array.from({ length: 5 }).map((_, i) => (
+                            <Skeleton key={i} className="h-24 w-full rounded-xl lg:h-12" />
+                        ))}
+                    </div>
+                ) : taxes.length === 0 ? (
+                    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-16 text-center">
+                        <div className="grid size-10 place-items-center rounded-full bg-muted">
+                            <FileText className="size-5 text-muted-foreground" />
                         </div>
-                        <CardContent className={viewMode === "list" ? "p-0" : "p-6 bg-gray-50/50"}>
-                            {viewMode === "list" ? (
-                                <div className="overflow-x-auto">
-                                    <table className="w-full text-sm text-left">
-                                        <thead className="bg-gray-50 text-gray-600 uppercase font-semibold text-xs border-b">
-                                            <tr>
-                                                <th className="px-6 py-4">Control No.</th>
-                                                <th className="px-6 py-4">Notarial Doc</th>
-                                                <th className="px-6 py-4">Transferee</th>
-                                                <th className="px-6 py-4">Date Computed</th>
-                                                <th className="px-6 py-4">Validity Date</th>
-                                                <th className="px-6 py-4 text-center">Status</th>
-                                                <th className="px-6 py-4 text-right">Amount Due</th>
-                                                <th className="px-6 py-4 text-center">Actions</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-gray-100 bg-white">
-                                            {isLoading ? (
-                                                <tr>
-                                                    <td colSpan={8} className="text-center py-12">
-                                                        <div className="flex items-center justify-center space-x-2">
-                                                            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
-                                                            <span className="text-gray-500 font-medium">Loading records...</span>
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            ) : taxes.length === 0 ? (
-                                                <tr>
-                                                    <td colSpan={8} className="text-center py-12 text-gray-500">
-                                                        No transfer tax computations found.
-                                                    </td>
-                                                </tr>
-                                            ) : (
-                                                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                                                taxes.map((tax: any) => (
-                                                    <tr key={tax.id} className="hover:bg-gray-50/50 transition-colors">
-                                                        <td className="px-6 py-4 font-mono font-medium text-blue-600 hover:text-blue-800 hover:underline cursor-pointer" onClick={() => handleViewComputation(tax)}>
-                                                            <div className="flex items-center gap-2">
-                                                                {isRecomputingId === tax.id && <Loader2 className="w-3 h-3 animate-spin text-blue-600" />}
-                                                                <span>{tax.t_controlNumber}</span>
-                                                            </div>
-                                                        </td>
-                                                        <td className="px-6 py-4">
-                                                            <div className="flex flex-col">
-                                                                <span className="font-semibold text-gray-900">{tax.notarialDocument?.documentName}</span>
-                                                                <span className="text-xs text-gray-500 flex items-center mt-1">
-                                                                    <FileText className="w-3 h-3 mr-1" />
-                                                                    {tax.notarialDocument?.documentNumber}
-                                                                </span>
-                                                            </div>
-                                                        </td>
-                                                        <td className="px-6 py-4 font-medium text-gray-800">
-                                                            {tax.t_transfertaxdetails[0]?.nt_transferee || "Multiple"}
-                                                        </td>
-                                                        <td className="px-6 py-4 text-gray-600">
-                                                            <div className="flex items-center">
-                                                                <Clock className="w-4 h-4 mr-1.5 text-gray-400" />
-                                                                {format(new Date(tax.t_DateCompute), "MMM d, yyyy")}
-                                                            </div>
-                                                        </td>
-                                                        <td className="px-6 py-4 text-gray-600">
-                                                            <div className="flex items-center">
-                                                                <Clock className="w-4 h-4 mr-1.5 text-gray-400" />
-                                                                {new Date(tax.t_validity).getFullYear() >= 2099 ? "Max Interest Reached" : format(new Date(tax.t_validity), "MMM d, yyyy")}
-                                                            </div>
-                                                        </td>
-                                                        <td className="px-6 py-4 text-center">
-                                                            {tax.t_status?.toLowerCase() === "paid" ? (
-                                                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800">
-                                                                    <CheckCircle className="w-3 h-3 mr-1" />
-                                                                    Paid
-                                                                </span>
-                                                            ) : tax.t_status?.toLowerCase() === "approved" ? (
-                                                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                                                                    <ShieldCheck className="w-3.5 h-3.5 mr-1 text-emerald-600" />
-                                                                    Approved
-                                                                </span>
-                                                            ) : tax.t_status?.toLowerCase() === "voided" ? (
-                                                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-                                                                    <Ban className="w-3 h-3 mr-1 text-gray-500" />
-                                                                    Voided
-                                                                </span>
-                                                            ) : (
-                                                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200">
-                                                                    <Clock className="w-3 h-3 mr-1 text-amber-600 animate-pulse" />
-                                                                    Pending Approval
-                                                                </span>
-                                                            )}
-                                                        </td>
-                                                        <td className="px-6 py-4 text-right font-bold text-gray-900">
-                                                            ₱{Number(tax.t_TotalAmountDue).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                                        </td>
-                                                        <td className="px-6 py-4 text-center">
-                                                            <div className="flex items-center justify-center gap-1.5">
-                                                                <input 
-                                                                    type="file" 
-                                                                    accept=".pdf" 
-                                                                    className="hidden" 
-                                                                    id={`file-upload-list-${tax.t_NotarialId}`}
-                                                                    onChange={(e) => handleFileUpload(e, tax.t_NotarialId)}
-                                                                />
-                                                                <Button
-                                                                    variant="outline"
-                                                                    size="sm"
-                                                                    className="h-8 w-8 p-0 text-gray-600 hover:text-blue-700 hover:bg-blue-50 border-gray-200"
-                                                                    disabled={uploadingDocId === tax.t_NotarialId}
-                                                                    onClick={() => {
-                                                                        if (tax.notarialDocument?.document_url) {
-                                                                            window.open(tax.notarialDocument.document_url, '_blank');
-                                                                        } else {
-                                                                            document.getElementById(`file-upload-list-${tax.t_NotarialId}`)?.click();
-                                                                        }
-                                                                    }}
-                                                                    title={tax.notarialDocument?.document_url ? "View Attachment" : "Upload Attachment"}
-                                                                >
-                                                                    {uploadingDocId === tax.t_NotarialId ? <Loader2 className="w-4 h-4 animate-spin" /> : <Paperclip className="w-4 h-4" />}
-                                                                </Button>
-                                                                <Button
-                                                                    variant="outline"
-                                                                    size="sm"
-                                                                    className={`h-8 w-8 p-0 ${
-                                                                        tax.t_status?.toLowerCase() === 'approved'
-                                                                            ? 'text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 border-emerald-300 bg-emerald-50/50'
-                                                                            : (tax.t_status?.toLowerCase() === 'pending approval' || tax.t_status?.toLowerCase() === 'pending')
-                                                                            ? 'text-amber-700 hover:text-amber-800 hover:bg-amber-50 border-amber-300 bg-amber-50/40'
-                                                                            : 'text-blue-600 hover:text-blue-700 hover:bg-blue-50 border-blue-200'
-                                                                    }`}
-                                                                    onClick={() => setApprovingTax(tax)}
-                                                                    title={user?.role === 'APPROVER' || user?.role === 'ADMIN' ? "Review & Approve Assessment" : "View Assessment Details"}
-                                                                >
-                                                                    <ShieldCheck className="w-4 h-4" />
-                                                                </Button>
-                                                                <Button
-                                                                    variant="outline"
-                                                                    size="sm"
-                                                                    className="h-8 w-8 p-0 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 border-emerald-200"
-                                                                    onClick={() => handleRecompute(tax.id)}
-                                                                    disabled={recomputingId === tax.id || tax.t_status?.toLowerCase() === "paid" || tax.t_status?.toLowerCase() === "voided"}
-                                                                    title="Recompute Penalties"
-                                                                >
-                                                                    <RefreshCw className={`w-4 h-4 ${recomputingId === tax.id ? 'animate-spin' : ''}`} />
-                                                                </Button>
-                                                                {tax.t_status?.toLowerCase() === "approved" && (
-                                                                    <Button 
-                                                                        variant="outline" 
-                                                                        size="sm" 
-                                                                        className="h-8 w-8 p-0 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 border-emerald-300 font-semibold"
-                                                                        onClick={() => setPaymentTax(tax)}
-                                                                        title="Capture Payment"
-                                                                    >
-                                                                        <Receipt className="w-4 h-4" />
-                                                                    </Button>
-                                                                )}
-                                                                <Button 
-                                                                    variant="outline" 
-                                                                    size="sm" 
-                                                                    className="h-8 w-8 p-0 text-blue-600 hover:text-blue-700 hover:bg-blue-50 border-blue-200"
-                                                                    onClick={() => {
-                                                                        if (user.role !== "ADMIN" && !hasApprovedOverride(tax, "EDIT")) {
-                                                                            setOverrideAction({ taxId: tax.id, actionType: "EDIT" });
-                                                                        } else {
-                                                                            setEditingTax(tax);
-                                                                        }
-                                                                    }}
-                                                                    disabled={tax.t_status?.toLowerCase() === "paid" || tax.t_status?.toLowerCase() === "voided"}
-                                                                    title="Edit Transaction"
-                                                                >
-                                                                    <Edit className="w-4 h-4" />
-                                                                </Button>
-                                                                <Button 
-                                                                    variant="outline" 
-                                                                    size="sm" 
-                                                                    className="h-8 w-8 p-0 text-orange-600 hover:text-orange-700 hover:bg-orange-50 border-orange-200"
-                                                                    onClick={() => {
-                                                                        if (user.role !== "ADMIN" && !hasApprovedOverride(tax, "VOID")) {
-                                                                            setOverrideAction({ taxId: tax.id, actionType: "VOID" });
-                                                                        } else {
-                                                                            setVoidId(tax.id);
-                                                                        }
-                                                                    }}
-                                                                    disabled={tax.t_status?.toLowerCase() === "voided"}
-                                                                    title="Void Transaction"
-                                                                >
-                                                                    <Ban className="w-4 h-4" />
-                                                                </Button>
-                                                                <Button 
-                                                                    variant="outline" 
-                                                                    size="sm" 
-                                                                    className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
-                                                                    onClick={() => {
-                                                                        if (user.role !== "ADMIN" && !hasApprovedOverride(tax, "DELETE")) {
-                                                                            setOverrideAction({ taxId: tax.id, actionType: "DELETE" });
-                                                                        } else {
-                                                                            setDeleteId(tax.id);
-                                                                        }
-                                                                    }}
-                                                                    disabled={tax.t_status?.toLowerCase() === "paid" || tax.t_status?.toLowerCase() === "voided"}
-                                                                    title="Delete Transaction"
-                                                                >
-                                                                    <Trash2 className="w-4 h-4" />
-                                                                </Button>
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                ))
-                                            )}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            ) : (
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                                    {isLoading ? (
-                                        <div className="col-span-full flex justify-center py-12">
-                                            <div className="flex items-center justify-center space-x-2">
-                                                <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
-                                                <span className="text-gray-500 font-medium">Loading records...</span>
-                                            </div>
-                                        </div>
-                                    ) : taxes.length === 0 ? (
-                                        <div className="col-span-full text-center py-12 text-gray-500 bg-white rounded-xl border border-dashed">
-                                            No transfer tax computations found.
-                                        </div>
-                                    ) : (
-                                        taxes.map((tax: any) => (
-                                            <div key={tax.id} className="bg-white rounded-xl border shadow-sm hover:shadow-md transition-all overflow-hidden flex flex-col group relative">
-                                                {tax.t_status?.toLowerCase() === 'voided' && (
-                                                    <div className="absolute inset-0 z-40 bg-gray-100/40 flex items-center justify-center pointer-events-none">
-                                                        <div className="border-4 border-red-500/80 text-red-500/80 font-black text-3xl px-6 py-2 transform -rotate-12 rounded-lg shadow-sm bg-white/90 backdrop-blur-sm select-none tracking-widest">
-                                                            VOIDED
-                                                        </div>
-                                                    </div>
+                        <div>
+                            <p className="font-medium">No transactions found</p>
+                            <p className="text-sm text-muted-foreground">
+                                {searchQuery || statusFilter !== "all" ? "Try a different search or filter." : "Computed transfer tax will show up here."}
+                            </p>
+                        </div>
+                        {(searchQuery || statusFilter !== "all") && (
+                            <Button variant="outline" size="sm" onClick={() => { setSearchQuery(""); setStatusFilter("all"); }}>
+                                Clear filters
+                            </Button>
+                        )}
+                    </div>
+                ) : (
+                    <>
+                        {/* Phones and tablets: one card per transaction */}
+                        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:hidden">
+                            {taxes.map((tax: any) => {
+                                const status = statusOf(tax.t_status);
+                                return (
+                                    <li key={tax.id} className={cn("min-w-0 rounded-xl border bg-card p-4", status === "voided" && "opacity-70")}>
+                                        <div className="flex items-start justify-between gap-3">
+                                            <button
+                                                type="button"
+                                                onClick={() => handleViewComputation(tax)}
+                                                className="min-w-0 text-left"
+                                            >
+                                                <div className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
+                                                    {isRecomputingId === tax.id && <Loader2 className="size-3 animate-spin" />}
+                                                    {tax.t_controlNumber}
+                                                </div>
+                                                <div className="mt-0.5 truncate font-medium">{transfereeSummary(tax.t_transfertaxdetails)}</div>
+                                                {tax.notarialDocument?.documentName && (
+                                                    <div className="truncate text-xs text-muted-foreground">{tax.notarialDocument.documentName}</div>
                                                 )}
-                                                <div className="h-32 bg-gradient-to-b from-blue-50 to-white border-b relative p-4 flex flex-col items-center justify-center cursor-pointer overflow-hidden" onClick={() => handleViewComputation(tax)}>
-                                                    <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#3b82f6_1px,transparent_1px)] [background-size:16px_16px]"></div>
-                                                    <div className="w-12 h-12 bg-white rounded-full shadow-sm border border-blue-100 flex items-center justify-center z-10 mb-2 group-hover:scale-110 transition-transform">
-                                                        <FileText className="w-5 h-5 text-blue-600" />
-                                                    </div>
-                                                    <div className="text-[10px] font-bold text-blue-800 tracking-wider z-10 uppercase">
-                                                        City of Tagbilaran
-                                                    </div>
-                                                    <div className="text-[9px] text-gray-500 z-10 uppercase mt-0.5 font-medium">
-                                                        Transfer Tax Computation
-                                                    </div>
-                                                    <div className="absolute top-2 right-2 text-[8px] font-mono bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded shadow-sm font-bold">
-                                                        {tax.t_controlNumber}
-                                                    </div>
-                                                    <div className={`absolute top-2 left-2 text-[9px] font-bold px-1.5 py-0.5 rounded shadow-sm ${
-                                                        tax.t_status?.toLowerCase() === 'paid' 
-                                                            ? 'bg-green-100 text-green-800' 
-                                                            : tax.t_status?.toLowerCase() === 'approved'
-                                                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                                                            : tax.t_status?.toLowerCase() === 'voided' 
-                                                            ? 'bg-gray-100 text-gray-800' 
-                                                            : 'bg-amber-100 text-amber-800 border border-amber-300'
-                                                    }`}>
-                                                        {tax.t_status?.toLowerCase() === 'paid' 
-                                                            ? 'PAID' 
-                                                            : tax.t_status?.toLowerCase() === 'approved'
-                                                            ? 'APPROVED'
-                                                            : tax.t_status?.toLowerCase() === 'voided' 
-                                                            ? 'VOIDED' 
-                                                            : 'PENDING APPROVAL'}
-                                                    </div>
-                                                </div>
-
-                                                <div className="p-4 flex-1 flex flex-col">
-                                                    <div className="mb-4 flex-1">
-                                                        <h3 className="font-bold text-gray-900 line-clamp-2 text-sm leading-tight mb-1" title={tax.t_transfertaxdetails[0]?.nt_transferee || "Multiple"}>
-                                                            {tax.t_transfertaxdetails[0]?.nt_transferee || "Multiple"}
-                                                        </h3>
-                                                        <div className="flex items-center text-xs text-gray-500 mb-1">
-                                                            <Clock className="w-3.5 h-3.5 mr-1.5" />
-                                                            Computed: {format(new Date(tax.t_DateCompute), "MMM d, yyyy")}
-                                                        </div>
-                                                        <div className="flex items-center text-xs text-gray-500 mb-2">
-                                                            <Clock className="w-3.5 h-3.5 mr-1.5" />
-                                                            Valid Until: {new Date(tax.t_validity).getFullYear() >= 2099 ? "Max Interest Reached" : format(new Date(tax.t_validity), "MMM d, yyyy")}
-                                                        </div>
-                                                        <div className="mt-3 pt-3 border-t flex justify-between items-end">
-                                                            <span className="text-xs text-gray-500 font-medium">Total Amount Due</span>
-                                                            <span className="font-black text-emerald-600 text-base">
-                                                                ₱{Number(tax.t_TotalAmountDue).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                                            </span>
-                                                        </div>
-                                                    </div>
-
-                                                    <div className="flex items-center gap-2 pt-3 border-t">
-                                                        <Button 
-                                                            variant="outline" 
-                                                            size="sm" 
-                                                            className="flex-1 h-8 text-xs font-medium text-blue-600 border-blue-200 hover:bg-blue-50"
-                                                            onClick={() => handleViewComputation(tax)}
-                                                            disabled={isRecomputingId === tax.id}
-                                                        >
-                                                            {isRecomputingId === tax.id ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : <FileText className="w-3.5 h-3.5 mr-1" />}
-                                                            View Details
-                                                        </Button>
-                                                        <input 
-                                                            type="file" 
-                                                            accept=".pdf" 
-                                                            className="hidden" 
-                                                            id={`file-upload-cards-${tax.t_NotarialId}`}
-                                                            onChange={(e) => handleFileUpload(e, tax.t_NotarialId)}
-                                                        />
-                                                        <Button
-                                                            variant="outline"
-                                                            size="sm"
-                                                            className="h-8 px-2 text-gray-600 hover:text-blue-700 hover:bg-blue-50 border-gray-200"
-                                                            disabled={uploadingDocId === tax.t_NotarialId}
-                                                            onClick={() => {
-                                                                if (tax.notarialDocument?.document_url) {
-                                                                    window.open(tax.notarialDocument.document_url, '_blank');
-                                                                } else {
-                                                                    document.getElementById(`file-upload-cards-${tax.t_NotarialId}`)?.click();
-                                                                }
-                                                            }}
-                                                            title={tax.notarialDocument?.document_url ? "View Attachment" : "Upload Attachment"}
-                                                        >
-                                                            {uploadingDocId === tax.t_NotarialId ? <Loader2 className="w-4 h-4 animate-spin" /> : <Paperclip className="w-4 h-4" />}
-                                                        </Button>
-                                                        <Button
-                                                            variant="outline"
-                                                            size="sm"
-                                                            className={`h-8 px-2 ${
-                                                                tax.t_status?.toLowerCase() === 'approved'
-                                                                    ? 'text-emerald-700 bg-emerald-50/50 hover:bg-emerald-50 border-emerald-300'
-                                                                    : (tax.t_status?.toLowerCase() === 'pending approval' || tax.t_status?.toLowerCase() === 'pending')
-                                                                    ? 'text-amber-700 bg-amber-50/40 hover:bg-amber-50 border-amber-300'
-                                                                    : 'text-blue-600 hover:bg-blue-50 border-blue-200'
-                                                            }`}
-                                                            onClick={() => setApprovingTax(tax)}
-                                                            title={user?.role === 'APPROVER' || user?.role === 'ADMIN' ? "Review & Approve Assessment" : "View Assessment Details"}
-                                                        >
-                                                            <ShieldCheck className="w-4 h-4" />
-                                                        </Button>
-                                                        <Button
-                                                            variant="outline"
-                                                            size="sm"
-                                                            className="h-8 px-2 text-emerald-600 hover:bg-emerald-50 border-emerald-200"
-                                                            onClick={() => handleRecompute(tax.id)}
-                                                            disabled={recomputingId === tax.id || tax.t_status?.toLowerCase() === "paid" || tax.t_status?.toLowerCase() === "voided"}
-                                                            title="Recompute Penalties"
-                                                        >
-                                                            <RefreshCw className={`w-4 h-4 ${recomputingId === tax.id ? 'animate-spin' : ''}`} />
-                                                        </Button>
-                                                        {tax.t_status?.toLowerCase() === "approved" && (
-                                                            <Button 
-                                                                variant="outline" 
-                                                                size="sm" 
-                                                                className="h-8 px-2 text-emerald-600 hover:bg-emerald-50 border-emerald-300 font-semibold"
-                                                                onClick={() => setPaymentTax(tax)}
-                                                                title="Capture Payment"
-                                                            >
-                                                                <Receipt className="w-4 h-4" />
-                                                            </Button>
-                                                        )}
-                                                        <Button 
-                                                            variant="outline" 
-                                                            size="sm" 
-                                                            className="h-8 px-2 text-blue-600 hover:bg-blue-50 border-blue-200"
-                                                            onClick={() => {
-                                                                if (user.role !== "ADMIN" && !hasApprovedOverride(tax, "EDIT")) {
-                                                                    setOverrideAction({ taxId: tax.id, actionType: "EDIT" });
-                                                                } else {
-                                                                    setEditingTax(tax);
-                                                                }
-                                                            }}
-                                                            disabled={tax.t_status?.toLowerCase() === "paid" || tax.t_status?.toLowerCase() === "voided"}
-                                                            title="Edit"
-                                                        >
-                                                            <Edit className="w-4 h-4" />
-                                                        </Button>
-                                                        <Button 
-                                                            variant="outline" 
-                                                            size="sm" 
-                                                            className="h-8 px-2 text-orange-600 hover:bg-orange-50 border-orange-200"
-                                                            onClick={() => {
-                                                                if (user.role !== "ADMIN" && !hasApprovedOverride(tax, "VOID")) {
-                                                                    setOverrideAction({ taxId: tax.id, actionType: "VOID" });
-                                                                } else {
-                                                                    setVoidId(tax.id);
-                                                                }
-                                                            }}
-                                                            disabled={tax.t_status?.toLowerCase() === "voided"}
-                                                            title="Void Transaction"
-                                                        >
-                                                            <Ban className="w-4 h-4" />
-                                                        </Button>
-                                                        <Button 
-                                                            variant="outline" 
-                                                            size="sm" 
-                                                            className="h-8 px-2 text-red-600 hover:bg-red-50 border-red-200"
-                                                            onClick={() => {
-                                                                if (user.role !== "ADMIN" && !hasApprovedOverride(tax, "DELETE")) {
-                                                                    setOverrideAction({ taxId: tax.id, actionType: "DELETE" });
-                                                                } else {
-                                                                    setDeleteId(tax.id);
-                                                                }
-                                                            }}
-                                                            disabled={tax.t_status?.toLowerCase() === "paid" || tax.t_status?.toLowerCase() === "voided"}
-                                                            title="Delete"
-                                                        >
-                                                            <Trash2 className="w-4 h-4" />
-                                                        </Button>
-                                                    </div>
-                                                </div>
+                                            </button>
+                                            <StatusPill status={status} />
+                                        </div>
+                                        <div className="mt-3 flex items-end justify-between gap-3">
+                                            <div className="text-xs text-muted-foreground">
+                                                <div>{format(new Date(tax.t_DateCompute), "MMM d, yyyy")}</div>
+                                                <div>Valid until {validUntil(tax)}</div>
                                             </div>
-                                        ))
-                                    )}
-                                </div>
-                            )}
-                        </CardContent>
-                        <CardFooter className="flex items-center justify-between px-6 py-4 border-t bg-gray-50/50">
-                            <div className="text-sm text-gray-500">
-                                <span>
-                                    Showing {taxes.length > 0 ? (currentPage - 1) * ITEMS_PER_PAGE + 1 : 0} to{" "}
-                                    {Math.min(currentPage * ITEMS_PER_PAGE, totalItems)} of{" "}
-                                    {totalItems} entries
-                                </span>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                                    disabled={currentPage === 1 || isLoading}
-                                >
-                                    <ChevronLeft className="w-4 h-4 mr-1" />
-                                    Previous
-                                </Button>
-                                <div className="text-sm font-medium mx-2">
-                                    Page {currentPage} of {totalPages}
-                                </div>
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                                    disabled={currentPage === totalPages || isLoading}
-                                >
-                                    Next
-                                    <ChevronRight className="w-4 h-4 ml-1" />
-                                </Button>
-                            </div>
-                        </CardFooter>
-                    </Card>
+                                            <div className={cn("text-right text-lg font-semibold tabular-nums", status === "voided" && "line-through")}>
+                                                {formatPeso(Number(tax.t_TotalAmountDue))}
+                                            </div>
+                                        </div>
+                                        <div className="mt-3 flex items-center gap-2 border-t pt-3">
+                                            {primaryButton(tax, "h-9 flex-1")}
+                                            {rowMenu(tax)}
+                                        </div>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+
+                        {/* Laptop and up: compact table */}
+                        <div className="hidden overflow-x-auto rounded-xl border lg:block">
+                            <table className="w-full text-sm">
+                                <thead className="bg-muted/40 text-left text-xs text-muted-foreground">
+                                    <tr>
+                                        <th className="px-3 py-2.5 font-medium">Control no.</th>
+                                        <th className="px-3 py-2.5 font-medium">Transferee</th>
+                                        <th className="hidden px-3 py-2.5 font-medium 2xl:table-cell">Computed</th>
+                                        <th className="px-3 py-2.5 font-medium">Status</th>
+                                        <th className="px-3 py-2.5 text-right font-medium">Amount due</th>
+                                        <th className="w-px px-3 py-2.5"><span className="sr-only">Actions</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {taxes.map((tax: any) => {
+                                        const status = statusOf(tax.t_status);
+                                        return (
+                                            <tr key={tax.id} className={cn("border-t transition-colors hover:bg-muted/40", status === "voided" && "text-muted-foreground")}>
+                                                <td className="whitespace-nowrap px-3 py-3">
+                                                    <button type="button" onClick={() => handleViewComputation(tax)} className="inline-flex items-center gap-1.5 font-mono text-[13px] hover:underline">
+                                                        {isRecomputingId === tax.id && <Loader2 className="size-3 animate-spin" />}
+                                                        {tax.t_controlNumber}
+                                                    </button>
+                                                </td>
+                                                <td className="px-3 py-3">
+                                                    <div className="max-w-[11rem] truncate font-medium text-foreground lg:max-w-[14rem] xl:max-w-[16rem] 2xl:max-w-[22rem]" title={transfereeSummary(tax.t_transfertaxdetails)}>{transfereeSummary(tax.t_transfertaxdetails)}</div>
+                                                    {tax.notarialDocument?.documentName && (
+                                                        <div className="flex max-w-[11rem] items-center gap-1 text-xs text-muted-foreground lg:max-w-[14rem] xl:max-w-[16rem] 2xl:max-w-[22rem]">
+                                                            {tax.notarialDocument?.document_url && <Paperclip className="size-3 shrink-0" aria-label="Has attachment" />}
+                                                            <span className="truncate">{tax.notarialDocument.documentName}</span>
+                                                        </div>
+                                                    )}
+                                                </td>
+                                                <td className="hidden whitespace-nowrap px-3 py-3 text-muted-foreground 2xl:table-cell">
+                                                    <div>{format(new Date(tax.t_DateCompute), "MMM d, yyyy")}</div>
+                                                    <div className="text-xs">Valid until {validUntil(tax)}</div>
+                                                </td>
+                                                <td className="px-3 py-3"><StatusPill status={status} /></td>
+                                                <td className={cn("whitespace-nowrap px-3 py-3 text-right font-medium tabular-nums", status === "voided" && "line-through")}>
+                                                    {formatPeso(Number(tax.t_TotalAmountDue))}
+                                                </td>
+                                                <td className="px-2 py-2">
+                                                    <div className="flex items-center justify-end gap-1">
+                                                        {primaryButton(tax, "hidden h-8 xl:inline-flex")}
+                                                        {rowMenu(tax)}
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    </>
+                )}
+
+                {totalItems > 0 && (
+                    <nav className="mt-4 flex items-center justify-between gap-3 text-sm" aria-label="Pagination">
+                        <span className="text-muted-foreground">
+                            <span className="sm:hidden">{currentPage} / {totalPages}</span>
+                            <span className="hidden sm:inline">{from}–{to} of {totalItems.toLocaleString()}</span>
+                        </span>
+                        <div className="flex items-center gap-2">
+                            <Button variant="outline" size="sm" className="h-9" onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={currentPage === 1 || isLoading}>
+                                <ChevronLeft /> <span className="hidden sm:inline">Previous</span>
+                            </Button>
+                            <span className="hidden text-muted-foreground sm:inline">Page {currentPage} of {totalPages}</span>
+                            <Button variant="outline" size="sm" className="h-9" onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages || isLoading}>
+                                <span className="hidden sm:inline">Next</span> <ChevronRight />
+                            </Button>
+                        </div>
+                    </nav>
+                )}
+            </div>
+
+            {/* Phones: new computation as a floating button within thumb reach */}
+            <Button
+                onClick={() => router.push("/newTransferTax")}
+                size="icon"
+                className="fixed bottom-5 right-5 z-20 size-14 rounded-full shadow-lg sm:hidden"
+                aria-label="New computation"
+            >
+                <Plus className="size-6" />
+            </Button>
 
                     <AlertDialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
                         <AlertDialogContent>
@@ -900,8 +719,21 @@ export function TransferTaxListClient({ user }: { user: any }) {
                             loadTaxes();
                         }}
                     />
-                </div>
-            </SidebarInset>
-        </SidebarProvider>
+        </PageShell>
+    );
+}
+
+const PILL: Record<TaxStatus, string> = {
+    pending: "text-amber-700 border-amber-200 dark:text-amber-400 dark:border-amber-900",
+    approved: "text-primary border-primary/30",
+    paid: "text-emerald-700 border-emerald-200 dark:text-emerald-400 dark:border-emerald-900",
+    voided: "text-muted-foreground",
+};
+
+function StatusPill({ status }: { status: TaxStatus }) {
+    return (
+        <span className={cn("inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-medium", PILL[status])}>
+            {STATUS_LABEL[status]}
+        </span>
     );
 }

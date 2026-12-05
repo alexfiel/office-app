@@ -90,7 +90,7 @@ export function ExternalSettlementActions({ settlement, onViewDetails }: Externa
                 <DropdownMenuContent align="end" className="w-48">
                     <DropdownMenuLabel>Actions</DropdownMenuLabel>
                     <DropdownMenuItem onClick={onViewDetails}>
-                        <Eye className="mr-2 h-4 w-4 text-blue-600" />
+                        <Eye className="mr-2 h-4 w-4 text-primary" />
                         View Details
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
@@ -118,7 +118,7 @@ export function ExternalSettlementActions({ settlement, onViewDetails }: Externa
                             Void Acknowledgement Receipt
                         </DialogTitle>
                         <DialogDescription className="pt-2">
-                            Are you sure you want to void <span className="font-bold text-slate-900">{settlement.arNo}</span>? 
+                            Are you sure you want to void <span className="font-bold text-foreground">{settlement.arNo}</span>? 
                             This action will remove it from the liquidation queue and cannot be easily undone.
                         </DialogDescription>
                     </DialogHeader>
@@ -149,12 +149,12 @@ export function ExternalSettlementActions({ settlement, onViewDetails }: Externa
             <Dialog open={isBatchDialogOpen} onOpenChange={setIsBatchDialogOpen}>
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle className="flex items-center gap-2 text-slate-900">
+                        <DialogTitle className="flex items-center gap-2 text-foreground">
                             <Edit3 className="h-5 w-5 text-amber-600" />
                             Update Batch Number
                         </DialogTitle>
                         <DialogDescription className="pt-2">
-                            Modify the batch number for AR <span className="font-mono font-bold text-blue-600">{settlement.arNo}</span>.
+                            Modify the batch number for AR <span className="font-mono font-bold text-primary">{settlement.arNo}</span>.
                         </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-4 py-4">

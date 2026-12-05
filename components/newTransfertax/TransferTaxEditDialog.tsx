@@ -67,7 +67,7 @@ export function TransferTaxEditDialog({ open, onOpenChange, taxData, isAdmin, on
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-[700px] max-h-[90vh] flex flex-col p-0 overflow-hidden">
-                <DialogHeader className="p-6 border-b bg-gray-50/50">
+                <DialogHeader className="p-6 border-b bg-muted/50">
                     <DialogTitle className="text-xl">Edit Transaction: {taxData.t_controlNumber}</DialogTitle>
                     <DialogDescription>
                         Modify names and consideration values. Changes will automatically recompute the transfer tax, surcharge, and interest based on the original computation date.
@@ -76,12 +76,12 @@ export function TransferTaxEditDialog({ open, onOpenChange, taxData, isAdmin, on
 
                 <div className="flex-1 overflow-y-auto p-6 space-y-6">
                     {details.map((detail, index) => (
-                        <div key={detail.id} className="p-4 border rounded-xl bg-white shadow-sm space-y-4">
+                        <div key={detail.id} className="p-4 border rounded-xl bg-card space-y-4">
                             <div className="flex justify-between items-center border-b pb-2">
-                                <h4 className="font-semibold text-blue-800">
+                                <h4 className="font-semibold text-primary">
                                     Property {index + 1}
                                 </h4>
-                                <div className="text-xs font-mono text-gray-500 bg-gray-100 px-2 py-1 rounded">
+                                <div className="text-xs font-mono text-muted-foreground bg-muted/50 px-2 py-1 rounded">
                                     TD: {detail.nt_taxdecnumber} | Lot: {detail.nt_lotnumber || "N/A"}
                                 </div>
                             </div>
@@ -112,11 +112,11 @@ export function TransferTaxEditDialog({ open, onOpenChange, taxData, isAdmin, on
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label className="text-gray-500">Market Value (₱)</Label>
+                                    <Label className="text-muted-foreground">Market Value (₱)</Label>
                                     <Input 
                                         disabled
                                         value={Number(detail.nt_marketvalue).toLocaleString()} 
-                                        className="bg-gray-50 text-gray-500 font-medium"
+                                        className="bg-muted/50 text-muted-foreground font-medium"
                                     />
                                 </div>
                             </div>
@@ -124,7 +124,7 @@ export function TransferTaxEditDialog({ open, onOpenChange, taxData, isAdmin, on
                     ))}
                 </div>
 
-                <DialogFooter className="p-4 border-t bg-gray-50/50 flex sm:justify-between items-center sm:flex-row flex-col gap-4">
+                <DialogFooter className="p-4 border-t bg-muted/50 flex sm:justify-between items-center sm:flex-row flex-col gap-4">
                     {isAdmin ? (
                         <Button 
                             type="button" 
@@ -146,7 +146,7 @@ export function TransferTaxEditDialog({ open, onOpenChange, taxData, isAdmin, on
                         <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>
                             Cancel
                         </Button>
-                        <Button onClick={handleSave} disabled={isSaving} className="bg-blue-600 hover:bg-blue-700">
+                        <Button onClick={handleSave} disabled={isSaving} className="">
                             {isSaving ? "Saving..." : "Save Changes"}
                             {!isSaving && <Save className="w-4 h-4 ml-2" />}
                         </Button>

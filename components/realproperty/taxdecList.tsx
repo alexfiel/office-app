@@ -124,7 +124,7 @@ export default function TaxdecList() {
                             value={searchTerm}
                             onChange={handleSearchChange}
                             placeholder="Search TD No, PIN, or Owner..."
-                            className="w-80 pl-4 h-10 border-gray-300 focus:ring-primary focus:border-primary rounded-md shadow-sm"
+                            className="w-80 pl-4 h-10 border-border focus:ring-primary focus:border-primary rounded-md"
                         />
                         {loading && (
                             <div className="absolute right-3 top-2.5">
@@ -133,44 +133,44 @@ export default function TaxdecList() {
                         )}
                     </div>
                 </div>
-                <div className="text-sm text-gray-500 font-medium">
-                    Total Records: <span className="text-gray-900 font-bold">{total.toLocaleString()}</span>
+                <div className="text-sm text-muted-foreground font-medium">
+                    Total Records: <span className="text-foreground font-bold">{total.toLocaleString()}</span>
                 </div>
             </div>
 
-            <div className="flex-1 overflow-auto border rounded-xl shadow-sm bg-white">
+            <div className="flex-1 overflow-auto border rounded-xl bg-card">
                 <table className="min-w-full divide-y divide-gray-200">
-                    <thead className="bg-gray-50 sticky top-0 z-10">
+                    <thead className="bg-muted/50 sticky top-0 z-10">
                         <tr>
                             <th className="px-4 py-3 text-left w-10">
                                 <input
                                     type="checkbox"
-                                    className="rounded border-gray-300 text-primary focus:ring-primary"
+                                    className="rounded border-border text-primary focus:ring-primary"
                                     checked={selected.length === data.length && data.length > 0}
                                     onChange={toggleSelectAll}
                                 />
                             </th>
-                            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">TD No</th>
-                            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">PIN</th>
-                            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Owner Name</th>
-                            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Lot No</th>
-                            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Area</th>
-                            <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Market Value</th>
-                            <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">Actions</th>
+                            <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">TD No</th>
+                            <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">PIN</th>
+                            <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Owner Name</th>
+                            <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Lot No</th>
+                            <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Area</th>
+                            <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Market Value</th>
+                            <th className="px-4 py-3 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider">Actions</th>
                         </tr>
                     </thead>
-                    <tbody className="bg-white divide-y divide-gray-100">
+                    <tbody className="bg-card divide-y divide-gray-100">
                         {loading && data.length === 0 ? (
                             Array.from({ length: 5 }).map((_, i) => (
                                 <tr key={i} className="animate-pulse">
                                     <td colSpan={8} className="px-4 py-4 border-b">
-                                        <div className="h-4 bg-gray-100 rounded w-full"></div>
+                                        <div className="h-4 bg-muted/50 rounded w-full"></div>
                                     </td>
                                 </tr>
                             ))
                         ) : data.length === 0 ? (
                             <tr>
-                                <td colSpan={8} className="px-4 py-10 text-center text-gray-500 italic">
+                                <td colSpan={8} className="px-4 py-10 text-center text-muted-foreground italic">
                                     No property records found.
                                 </td>
                             </tr>
@@ -178,24 +178,24 @@ export default function TaxdecList() {
                             data.map((taxdec) => (
                                 <tr 
                                     key={taxdec.id} 
-                                    className={`hover:bg-gray-50 transition-colors duration-150 ${
-                                        selected.includes(taxdec.id) ? "bg-blue-50/50" : ""
+                                    className={`hover:bg-muted/50 transition-colors duration-150 ${
+                                        selected.includes(taxdec.id) ? "bg-muted" : ""
                                     }`}
                                 >
                                     <td className="px-4 py-3">
                                         <input
                                             type="checkbox"
-                                            className="rounded border-gray-300 text-primary focus:ring-primary"
+                                            className="rounded border-border text-primary focus:ring-primary"
                                             checked={selected.includes(taxdec.id)}
                                             onChange={() => toggleSelect(taxdec.id)}
                                         />
                                     </td>
-                                    <td className="px-4 py-3 text-sm font-medium text-gray-900">{taxdec.taxdecnumber}</td>
-                                    <td className="px-4 py-3 text-sm text-gray-600">{taxdec.pin}</td>
-                                    <td className="px-4 py-3 text-sm text-gray-600">{taxdec.owner}</td>
-                                    <td className="px-4 py-3 text-sm text-gray-600">{taxdec.lotNumber || "-"}</td>
-                                    <td className="px-4 py-3 text-sm text-gray-600">{taxdec.area.toLocaleString()} sq.m</td>
-                                    <td className="px-4 py-3 text-sm text-gray-600">₱{Number(taxdec.marketValue).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
+                                    <td className="px-4 py-3 text-sm font-medium text-foreground">{taxdec.taxdecnumber}</td>
+                                    <td className="px-4 py-3 text-sm text-muted-foreground">{taxdec.pin}</td>
+                                    <td className="px-4 py-3 text-sm text-muted-foreground">{taxdec.owner}</td>
+                                    <td className="px-4 py-3 text-sm text-muted-foreground">{taxdec.lotNumber || "-"}</td>
+                                    <td className="px-4 py-3 text-sm text-muted-foreground">{taxdec.area.toLocaleString()} sq.m</td>
+                                    <td className="px-4 py-3 text-sm text-muted-foreground">₱{Number(taxdec.marketValue).toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
                                     <td className="px-4 py-3 text-right">
                                         <Button
                                             variant="ghost"
@@ -214,8 +214,8 @@ export default function TaxdecList() {
                 </table>
             </div>
 
-            <div className="mt-6 flex items-center justify-between bg-gray-50 p-4 rounded-lg border">
-                <div className="flex items-center gap-2 text-sm text-gray-600">
+            <div className="mt-6 flex items-center justify-between bg-muted/50 p-4 rounded-lg border">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <span>Show</span>
                     <select 
                         value={limit} 
@@ -233,7 +233,7 @@ export default function TaxdecList() {
                 </div>
 
                 <div className="flex items-center gap-4">
-                    <span className="text-sm text-gray-600">
+                    <span className="text-sm text-muted-foreground">
                         Page <strong>{page}</strong> of <strong>{totalPages}</strong>
                     </span>
                     <div className="flex gap-2">
@@ -242,7 +242,7 @@ export default function TaxdecList() {
                             size="sm"
                             disabled={page === 1 || loading}
                             onClick={() => setPage(prev => prev - 1)}
-                            className="bg-white"
+                            className="bg-card"
                         >
                             Previous
                         </Button>
@@ -251,7 +251,7 @@ export default function TaxdecList() {
                             size="sm"
                             disabled={page === totalPages || loading}
                             onClick={() => setPage(prev => prev + 1)}
-                            className="bg-white"
+                            className="bg-card"
                         >
                             Next
                         </Button>

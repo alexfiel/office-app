@@ -3,7 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import { revalidatePath } from "next/cache";
-import { DEFAULT_HEAD_OF_OFFICE } from "@/lib/signatories";
+import { DEFAULT_HEAD_OF_OFFICE, canManageSignatories } from "@/lib/signatories";
 
 // Returns the active Head of Office signatory with fallback
 export async function getActiveHeadOfOfficeSignatory() {
@@ -40,9 +40,14 @@ export async function getActiveHeadOfOfficeSignatory() {
   }
 }
 
-// Returns all configured signatories
+// Returns all configured signatories (signatory managers only: Admin, Approver)
 export async function getAllSignatories() {
   try {
+    const session = await auth();
+    const role = (session?.user as { role?: string } | undefined)?.role;
+    if (!session?.user || !canManageSignatories(role)) {
+      return { success: false, error: "Only admins and approvers can view signatories." };
+    }
     const signatories = await prisma.officeSignature.findMany({
       orderBy: [
         { isActive: "desc" },
@@ -57,7 +62,7 @@ export async function getAllSignatories() {
   }
 }
 
-// Create a new signatory (Admin only)
+// Create a new signatory (Admin or Approver)
 export async function createSignatory(data: {
   name: string;
   designation: string;
@@ -69,8 +74,8 @@ export async function createSignatory(data: {
   try {
     const session = await auth();
     const role = (session?.user as { role?: string })?.role;
-    if (!session?.user || role !== "ADMIN") {
-      return { success: false, error: "Unauthorized. Admin privileges required." };
+    if (!session?.user || !canManageSignatories(role)) {
+      return { success: false, error: "Unauthorized. Admin or Approver role required." };
     }
 
     if (!data.name?.trim() || !data.designation?.trim()) {
@@ -99,7 +104,7 @@ export async function createSignatory(data: {
       },
     });
 
-    revalidatePath("/admin/signatories");
+    revalidatePath("/settings");
     revalidatePath("/newTransferTax");
 
     return { success: true, data: newSignatory };
@@ -110,7 +115,7 @@ export async function createSignatory(data: {
   }
 }
 
-// Update existing signatory (Admin only)
+// Update existing signatory (Admin or Approver)
 export async function updateSignatory(
   id: string,
   data: {
@@ -125,8 +130,8 @@ export async function updateSignatory(
   try {
     const session = await auth();
     const role = (session?.user as { role?: string })?.role;
-    if (!session?.user || role !== "ADMIN") {
-      return { success: false, error: "Unauthorized. Admin privileges required." };
+    if (!session?.user || !canManageSignatories(role)) {
+      return { success: false, error: "Unauthorized. Admin or Approver role required." };
     }
 
     const existing = await prisma.officeSignature.findUnique({ where: { id } });
@@ -161,7 +166,7 @@ export async function updateSignatory(
       },
     });
 
-    revalidatePath("/admin/signatories");
+    revalidatePath("/settings");
     revalidatePath("/newTransferTax");
 
     return { success: true, data: updated };
@@ -172,13 +177,13 @@ export async function updateSignatory(
   }
 }
 
-// Set a signatory as the active Head of Office (Admin only)
+// Set a signatory as the active Head of Office (Admin or Approver)
 export async function setActiveHeadOfOffice(id: string) {
   try {
     const session = await auth();
     const role = (session?.user as { role?: string })?.role;
-    if (!session?.user || role !== "ADMIN") {
-      return { success: false, error: "Unauthorized. Admin privileges required." };
+    if (!session?.user || !canManageSignatories(role)) {
+      return { success: false, error: "Unauthorized. Admin or Approver role required." };
     }
 
     // Deactivate all head of office signatories
@@ -196,7 +201,7 @@ export async function setActiveHeadOfOffice(id: string) {
       },
     });
 
-    revalidatePath("/admin/signatories");
+    revalidatePath("/settings");
     revalidatePath("/newTransferTax");
 
     return { success: true, data: updated };
@@ -207,20 +212,20 @@ export async function setActiveHeadOfOffice(id: string) {
   }
 }
 
-// Delete a signatory (Admin only)
+// Delete a signatory (Admin or Approver)
 export async function deleteSignatory(id: string) {
   try {
     const session = await auth();
     const role = (session?.user as { role?: string })?.role;
-    if (!session?.user || role !== "ADMIN") {
-      return { success: false, error: "Unauthorized. Admin privileges required." };
+    if (!session?.user || !canManageSignatories(role)) {
+      return { success: false, error: "Unauthorized. Admin or Approver role required." };
     }
 
     await prisma.officeSignature.delete({
       where: { id },
     });
 
-    revalidatePath("/admin/signatories");
+    revalidatePath("/settings");
     revalidatePath("/newTransferTax");
 
     return { success: true };
@@ -231,13 +236,13 @@ export async function deleteSignatory(id: string) {
   }
 }
 
-// Seed default City Treasurer signatory if none exists (Admin only)
+// Seed default City Treasurer signatory if none exists (Admin or Approver)
 export async function seedDefaultHeadOfOffice() {
   try {
     const session = await auth();
     const role = (session?.user as { role?: string })?.role;
-    if (!session?.user || role !== "ADMIN") {
-      return { success: false, error: "Unauthorized. Admin privileges required." };
+    if (!session?.user || !canManageSignatories(role)) {
+      return { success: false, error: "Unauthorized. Admin or Approver role required." };
     }
 
     const count = await prisma.officeSignature.count();
@@ -256,7 +261,7 @@ export async function seedDefaultHeadOfOffice() {
       },
     });
 
-    revalidatePath("/admin/signatories");
+    revalidatePath("/settings");
     revalidatePath("/newTransferTax");
 
     return { success: true, data: created };

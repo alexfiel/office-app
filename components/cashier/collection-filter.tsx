@@ -1,24 +1,39 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { X } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, X } from "lucide-react";
-import { useState, useEffect } from "react";
+import { filtersFromParams, reportPeriodLabel, shortPeriod } from "@/lib/collections-view";
+import { cn } from "@/lib/utils";
+
+const MODES = [
+  { value: "single", label: "Day" },
+  { value: "range", label: "Range" },
+  { value: "week", label: "Week" },
+  { value: "month", label: "Month" },
+  { value: "quarter", label: "Quarter" },
+  { value: "year", label: "Year" },
+] as const;
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 export function CollectionFilter() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const thisYear = new Date().getFullYear().toString();
 
-  const [filterType, setFilterType] = useState(searchParams.get("filterType") || "single");
-  const [date, setDate] = useState(searchParams.get("date") || "");
-  const [startDate, setStartDate] = useState(searchParams.get("startDate") || "");
-  const [endDate, setEndDate] = useState(searchParams.get("endDate") || "");
-  const [month, setMonth] = useState(searchParams.get("month") || "");
-  const [year, setYear] = useState(searchParams.get("year") || new Date().getFullYear().toString());
-  const [week, setWeek] = useState(searchParams.get("week") || "");
-  const [quarter, setQuarter] = useState(searchParams.get("quarter") || "1");
+  const [filterType, setFilterType] = useState(() => searchParams.get("filterType") || "single");
+  const [date, setDate] = useState(() => searchParams.get("date") || "");
+  const [startDate, setStartDate] = useState(() => searchParams.get("startDate") || "");
+  const [endDate, setEndDate] = useState(() => searchParams.get("endDate") || "");
+  const [month, setMonth] = useState(() => searchParams.get("month") || "");
+  const [year, setYear] = useState(() => searchParams.get("year") || thisYear);
+  const [week, setWeek] = useState(() => searchParams.get("week") || "");
+  const [quarter, setQuarter] = useState(() => searchParams.get("quarter") || "1");
 
   useEffect(() => {
     setFilterType(searchParams.get("filterType") || "single");
@@ -26,16 +41,17 @@ export function CollectionFilter() {
     setStartDate(searchParams.get("startDate") || "");
     setEndDate(searchParams.get("endDate") || "");
     setMonth(searchParams.get("month") || "");
-    setYear(searchParams.get("year") || new Date().getFullYear().toString());
+    setYear(searchParams.get("year") || thisYear);
     setWeek(searchParams.get("week") || "");
     setQuarter(searchParams.get("quarter") || "1");
-  }, [searchParams]);
+  }, [searchParams, thisYear]);
+
+  const applied = reportPeriodLabel(filtersFromParams(Object.fromEntries(searchParams.entries())));
 
   const handleFilter = (e: React.FormEvent) => {
     e.preventDefault();
     const params = new URLSearchParams();
     params.set("filterType", filterType);
-
     if (filterType === "single" && date) params.set("date", date);
     if (filterType === "range" && startDate && endDate) {
       params.set("startDate", startDate);
@@ -48,133 +64,122 @@ export function CollectionFilter() {
       params.set("quarter", quarter);
       params.set("year", year);
     }
-
     router.push(`/cashier/collections?${params.toString()}`);
   };
 
-  const handleClear = () => {
-    setFilterType("single");
-    setDate("");
-    setStartDate("");
-    setEndDate("");
-    setMonth("");
-    setYear(new Date().getFullYear().toString());
-    setWeek("");
-    setQuarter("1");
-    router.push("/cashier/collections");
-  };
+  const handleClear = () => router.push("/cashier/collections");
 
-  const hasActiveFilter = !!searchParams.get("filterType");
+  const monthPart = month ? month.split("-")[1] : "";
+  const monthYear = month ? month.split("-")[0] : year;
 
   return (
-    <form onSubmit={handleFilter} className="flex flex-col sm:flex-row items-center gap-2 bg-slate-50 p-2 rounded border border-slate-200">
-      <Select value={filterType} onValueChange={setFilterType}>
-        <SelectTrigger className="w-[140px] h-9 bg-white">
-          <SelectValue placeholder="Filter By" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="single">Single Date</SelectItem>
-          <SelectItem value="range">Date Range</SelectItem>
-          <SelectItem value="week">Weekly</SelectItem>
-          <SelectItem value="month">Monthly</SelectItem>
-          <SelectItem value="quarter">Quarterly</SelectItem>
-          <SelectItem value="year">Yearly</SelectItem>
-        </SelectContent>
-      </Select>
-
-      {filterType === "single" && (
-        <Input type="date" value={date} onChange={e => setDate(e.target.value)} className="w-auto h-9 bg-white" required />
-      )}
-
-      {filterType === "range" && (
-        <div className="flex items-center gap-2">
-          <Input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="w-auto h-9 bg-white" required />
-          <span className="text-sm text-slate-500">to</span>
-          <Input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="w-auto h-9 bg-white" required />
+    <form onSubmit={handleFilter} className="space-y-3" aria-label="Filter by period">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div role="radiogroup" aria-label="Period" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 [scrollbar-width:none]">
+          {MODES.map((m) => (
+            <button
+              key={m.value}
+              type="button"
+              role="radio"
+              aria-checked={filterType === m.value}
+              onClick={() => setFilterType(m.value)}
+              className={cn(
+                "h-8 shrink-0 rounded-full border px-3 text-sm transition-colors",
+                filterType === m.value
+                  ? "border-foreground bg-foreground text-background"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              )}
+            >
+              {m.label}
+            </button>
+          ))}
         </div>
-      )}
+        {applied && (
+          <span className="inline-flex h-8 items-center gap-1 rounded-full bg-muted pl-3 pr-1 text-sm">
+            <span className="text-muted-foreground">Showing</span> {shortPeriod(applied)}
+            <button
+              type="button"
+              onClick={handleClear}
+              className="grid size-6 place-items-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground"
+              aria-label="Clear period filter"
+            >
+              <X className="size-3.5" />
+            </button>
+          </span>
+        )}
+      </div>
 
-      {filterType === "week" && (
-        <Input type="week" value={week} onChange={e => setWeek(e.target.value)} className="w-auto h-9 bg-white" required />
-      )}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        {filterType === "single" && (
+          <Input type="date" aria-label="Date" value={date} onChange={(e) => setDate(e.target.value)} className="h-10 sm:w-48" required />
+        )}
 
-      {filterType === "month" && (
-        <div className="flex items-center gap-2">
-          <Select 
-            value={month ? month.split('-')[1] : ""} 
-            onValueChange={(m) => {
-              const currentYear = (month ? month.split('-')[0] : year) || new Date().getFullYear().toString();
-              setMonth(`${currentYear}-${m}`);
-            }}
-          >
-            <SelectTrigger className="w-[140px] h-9 bg-white">
-              <SelectValue placeholder="Select Month" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="01">January</SelectItem>
-              <SelectItem value="02">February</SelectItem>
-              <SelectItem value="03">March</SelectItem>
-              <SelectItem value="04">April</SelectItem>
-              <SelectItem value="05">May</SelectItem>
-              <SelectItem value="06">June</SelectItem>
-              <SelectItem value="07">July</SelectItem>
-              <SelectItem value="08">August</SelectItem>
-              <SelectItem value="09">September</SelectItem>
-              <SelectItem value="10">October</SelectItem>
-              <SelectItem value="11">November</SelectItem>
-              <SelectItem value="12">December</SelectItem>
-            </SelectContent>
-          </Select>
-          <Input 
-            type="number" 
-            min="2000" 
-            max="2100" 
-            value={month ? month.split('-')[0] : year} 
-            onChange={e => {
-              const y = e.target.value;
-              setYear(y);
-              const m = month ? month.split('-')[1] : "";
-              if (m) {
-                setMonth(`${y}-${m}`);
-              }
-            }} 
-            className="w-24 h-9 bg-white" 
-            required 
-          />
-        </div>
-      )}
+        {filterType === "range" && (
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+            <Input type="date" aria-label="From" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="h-10 sm:w-44" required />
+            <Input type="date" aria-label="To" value={endDate} min={startDate || undefined} onChange={(e) => setEndDate(e.target.value)} className="h-10 sm:w-44" required />
+          </div>
+        )}
 
-      {filterType === "quarter" && (
-        <div className="flex items-center gap-2">
-          <Select value={quarter} onValueChange={setQuarter}>
-            <SelectTrigger className="w-[80px] h-9 bg-white">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="1">Q1</SelectItem>
-              <SelectItem value="2">Q2</SelectItem>
-              <SelectItem value="3">Q3</SelectItem>
-              <SelectItem value="4">Q4</SelectItem>
-            </SelectContent>
-          </Select>
-          <Input type="number" min="2000" max="2100" value={year} onChange={e => setYear(e.target.value)} className="w-24 h-9 bg-white" required />
-        </div>
-      )}
+        {filterType === "week" && (
+          <Input type="week" aria-label="Week" value={week} onChange={(e) => setWeek(e.target.value)} className="h-10 sm:w-48" required />
+        )}
 
-      {filterType === "year" && (
-        <Input type="number" min="2000" max="2100" value={year} onChange={e => setYear(e.target.value)} className="w-24 h-9 bg-white" required />
-      )}
+        {filterType === "month" && (
+          <div className="grid grid-cols-[1fr_6rem] gap-2 sm:flex">
+            <Select value={monthPart} onValueChange={(m) => setMonth(`${monthYear || thisYear}-${m}`)}>
+              <SelectTrigger className="h-10 w-full sm:w-40" aria-label="Month">
+                <SelectValue placeholder="Month" />
+              </SelectTrigger>
+              <SelectContent>
+                {MONTHS.map((name, i) => (
+                  <SelectItem key={name} value={String(i + 1).padStart(2, "0")}>{name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Input
+              type="number"
+              inputMode="numeric"
+              aria-label="Year"
+              min="2000"
+              max="2100"
+              value={monthYear}
+              onChange={(e) => {
+                const y = e.target.value;
+                setYear(y);
+                if (monthPart) setMonth(`${y}-${monthPart}`);
+              }}
+              className="h-10 sm:w-24"
+              required
+            />
+          </div>
+        )}
 
-      <Button type="submit" variant="secondary" size="sm" className="h-9">
-        <Search className="h-4 w-4 mr-2" />
-        Apply
-      </Button>
+        {filterType === "quarter" && (
+          <div className="grid grid-cols-[1fr_6rem] gap-2 sm:flex">
+            <Select value={quarter} onValueChange={setQuarter}>
+              <SelectTrigger className="h-10 w-full sm:w-40" aria-label="Quarter">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="1">Q1 (Jan–Mar)</SelectItem>
+                <SelectItem value="2">Q2 (Apr–Jun)</SelectItem>
+                <SelectItem value="3">Q3 (Jul–Sep)</SelectItem>
+                <SelectItem value="4">Q4 (Oct–Dec)</SelectItem>
+              </SelectContent>
+            </Select>
+            <Input type="number" inputMode="numeric" aria-label="Year" min="2000" max="2100" value={year} onChange={(e) => setYear(e.target.value)} className="h-10 sm:w-24" required />
+          </div>
+        )}
 
-      {hasActiveFilter && (
-        <Button type="button" onClick={handleClear} variant="ghost" size="sm" className="h-9 text-muted-foreground px-2">
-          <X className="h-4 w-4" />
+        {filterType === "year" && (
+          <Input type="number" inputMode="numeric" aria-label="Year" min="2000" max="2100" value={year} onChange={(e) => setYear(e.target.value)} className="h-10 sm:w-28" required />
+        )}
+
+        <Button type="submit" variant="secondary" className="h-10">
+          Show collections
         </Button>
-      )}
+      </div>
     </form>
   );
 }

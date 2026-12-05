@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import { fetchActiveApprover } from "@/hooks/use-active-approver";
 
 
 export default function LiquidationReport({ routes, userName }: { routes: any[], userName: string }) {
@@ -152,6 +153,7 @@ export default function LiquidationReport({ routes, userName }: { routes: any[],
 
 
     const downloadAsPDF = async () => {
+        const approver = await fetchActiveApprover();
         const headerElement = document.getElementById('report-header');
         const footerElement = document.getElementById('report-footer');
 
@@ -413,7 +415,7 @@ export default function LiquidationReport({ routes, userName }: { routes: any[],
             pdf.text(preparedByName, leftX + 25, finalY, { align: "center" });
 
             // Approved by Name
-            const approvedByName = "HUBERT M. INAS, CPA, BCLTE";
+            const approvedByName = approver.name.toUpperCase();
             pdf.text(approvedByName, rightX + 25, finalY, { align: "center" });
 
             // Underlines
@@ -428,7 +430,7 @@ export default function LiquidationReport({ routes, userName }: { routes: any[],
             pdf.setFont("helvetica", "normal");
             pdf.setTextColor(100);
             pdf.text("Authorized Personnel / Staff", leftX + 25, finalY, { align: "center" });
-            pdf.text("City Treasurer", rightX + 25, finalY, { align: "center" });
+            pdf.text(approver.designation, rightX + 25, finalY, { align: "center" });
 
 
             // 7. SAVE

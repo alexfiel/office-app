@@ -116,16 +116,16 @@ export function PropertySearchStep({ cart, onAddToCart, onBack, onNext }: Proper
                 {/* Results Table */}
                 <div className="relative">
                     {isLoading && (
-                        <div className="absolute inset-0 bg-white/50 z-10 flex items-center justify-center font-bold font-small-caps">
+                        <div className="absolute inset-0 bg-card/50 z-10 flex items-center justify-center font-bold font-small-caps">
                             Loading Results...
                         </div>
                     )}
 
                     {searchResults.length > 0 ? (
                         <div className="space-y-4 animate-in fade-in duration-500">
-                            <div className="overflow-x-auto border rounded-xl shadow-sm">
+                            <div className="overflow-x-auto border rounded-xl">
                                 <table className="min-w-full divide-y divide-gray-200">
-                                    <thead className="bg-gray-50 font-small-caps text-[11px]">
+                                    <thead className="bg-muted/50 font-small-caps text-[11px]">
                                         <tr>
                                             <th className="px-4 py-3 text-left font-bold uppercase">TD Number</th>
                                             <th className="px-4 py-3 text-left font-bold uppercase">Lot No.</th>
@@ -135,16 +135,16 @@ export function PropertySearchStep({ cart, onAddToCart, onBack, onNext }: Proper
                                             <th className="px-4 py-3 text-right font-bold uppercase">Action</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="bg-white divide-y divide-gray-100">
+                                    <tbody className="bg-card divide-y divide-gray-100">
                                         {searchResults.map((item) => {
                                             const isAdded = cart.some((c) => c.id === item.id);
                                             return (
-                                                <tr key={item.id} className={`hover:bg-gray-50 ${isAdded ? 'bg-green-50/50' : ''}`}>
+                                                <tr key={item.id} className={`hover:bg-muted/50 ${isAdded ? 'bg-green-50/50' : ''}`}>
                                                     <td className="px-4 py-3 text-sm">{item.taxdecnumber}</td>
-                                                    <td className="px-4 py-3 text-sm text-gray-500">{item.lotNumber}</td>
+                                                    <td className="px-4 py-3 text-sm text-muted-foreground">{item.lotNumber}</td>
                                                     <td className="px-4 py-3 text-sm uppercase font-medium">{item.owner}</td>
-                                                    <td className="px-4 py-3 text-sm text-gray-500">{item.area}</td>
-                                                    <td className="px-4 py-3 text-sm text-gray-500">{item.marketValue}</td>
+                                                    <td className="px-4 py-3 text-sm text-muted-foreground">{item.area}</td>
+                                                    <td className="px-4 py-3 text-sm text-muted-foreground">{item.marketValue}</td>
                                                     <td className="px-4 py-3 text-right">
                                                         <Button
                                                             size="sm"

@@ -37,11 +37,11 @@ export default function LiquidationTable({ trips, userId, adminName }: { trips: 
 
   return (
     <div className="p-6">
-      <h2 className="text-xl font-bold mb-4 text-gray-800">Pending Liquidations</h2>
+      <h2 className="text-xl font-bold mb-4 text-foreground">Pending Liquidations</h2>
 
-      <div className="bg-white shadow-md rounded-lg overflow-hidden border">
+      <div className="bg-card rounded-lg overflow-hidden border">
         <table className="min-w-full text-left text-sm">
-          <thead className="bg-gray-100 uppercase text-xs font-semibold text-gray-600">
+          <thead className="bg-muted/50 uppercase text-xs font-semibold text-muted-foreground">
             <tr>
               <th className="px-4 py-3">Date</th>
               <th className="px-4 py-3">Driver</th>
@@ -52,7 +52,7 @@ export default function LiquidationTable({ trips, userId, adminName }: { trips: 
           </thead>
           <tbody className="divide-y">
             {trips.map((trip) => (
-              <tr key={trip.id} className="hover:bg-gray-50">
+              <tr key={trip.id} className="hover:bg-muted/50">
                 <td className="px-4 py-3">{new Date(trip.departureDate).toLocaleDateString()}</td>
                 <td className="px-4 py-3 font-medium">{trip.driverName} ({trip.vehiclePlateNumber})</td>
                 <td className="px-4 py-3">{trip.numberofPax}</td>
@@ -60,7 +60,7 @@ export default function LiquidationTable({ trips, userId, adminName }: { trips: 
                 <td className="px-4 py-3 text-right">
                   <button
                     onClick={() => setSelectedTrip(trip)}
-                    className="bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700 transition"
+                    className="bg-primary text-white px-3 py-1 rounded hover:bg-primary/90 transition"
                   >
                     Liquidate
                   </button>
@@ -74,15 +74,15 @@ export default function LiquidationTable({ trips, userId, adminName }: { trips: 
       {/* Liquidation Modal */}
       {selectedTrip && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-xl p-6 w-full max-w-md shadow-2xl">
+          <div className="bg-card rounded-xl p-6 w-full max-w-md">
             <h3 className="text-lg font-bold mb-2">Liquidate Trip</h3>
-            <p className="text-sm text-gray-500 mb-4">
+            <p className="text-sm text-muted-foreground mb-4">
               Recording payment for {selectedTrip.driverName} - ₱{selectedTrip.amount}
             </p>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase">AR Number</label>
+                <label className="block text-xs font-bold text-muted-foreground uppercase">AR Number</label>
                 <input
                   name="arnumber"
                   required
@@ -92,7 +92,7 @@ export default function LiquidationTable({ trips, userId, adminName }: { trips: 
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-700 uppercase">Approved By</label>
+                <label className="block text-xs font-bold text-muted-foreground uppercase">Approved By</label>
                 <input
                   name="approvedby"
                   required
@@ -108,7 +108,7 @@ export default function LiquidationTable({ trips, userId, adminName }: { trips: 
                 <button
                   type="button"
                   onClick={() => setSelectedTrip(null)}
-                  className="flex-1 px-4 py-2 border rounded-md hover:bg-gray-50"
+                  className="flex-1 px-4 py-2 border rounded-md hover:bg-muted/50"
                 >
                   Cancel
                 </button>

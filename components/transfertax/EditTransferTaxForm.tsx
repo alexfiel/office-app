@@ -298,7 +298,7 @@ export default function EditTransferTaxForm({ initialData, onPreview }: { initia
     //----------------- END OF HANDLE SUBMIT ------------------
     return (
         <div className="mx-auto max-w-5xl space-y-6 print:space-y-0 print:m-0 print:p-0">
-            <h1 className="text-3xl font-bold print:hidden">Edit Transfer Tax Transaction</h1>
+            <h1 className="text-2xl font-semibold print:hidden">Edit Transfer Tax Transaction</h1>
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
                 <TabsList className={`grid w-full grid-cols-6 gap-2 print:hidden ${isSuccess ? 'hidden' : ''}`}>
@@ -801,11 +801,11 @@ export default function EditTransferTaxForm({ initialData, onPreview }: { initia
                                     <div>
                                         <h4 className="text-sm font-semibold text-muted-foreground mb-3">Attached Document Preview</h4>
                                         {uploadedUrl ? (
-                                            <a href={uploadedUrl} target="_blank" rel="noreferrer" className="relative group block w-full max-w-[280px] h-[360px] border rounded-md overflow-hidden shadow-sm transition-transform hover:scale-[1.02] bg-white">
+                                            <a href={uploadedUrl} target="_blank" rel="noreferrer" className="relative group block w-full max-w-[280px] h-[360px] border rounded-md overflow-hidden transition-transform hover:scale-[1.02] bg-card">
                                                 {/* pointer-events-none prevents iframe from capturing the click so the anchor tag works correctly */}
                                                 <iframe src={`${uploadedUrl}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`} className="w-full h-full pointer-events-none" />
                                                 <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
-                                                    <div className="bg-white/95 text-black px-4 py-2 rounded shadow-sm text-sm font-bold opacity-0 group-hover:opacity-100 transition-opacity">
+                                                    <div className="bg-card/95 text-black px-4 py-2 rounded text-sm font-bold opacity-0 group-hover:opacity-100 transition-opacity">
                                                         Click to Open PDF
                                                     </div>
                                                 </div>
@@ -850,7 +850,7 @@ export default function EditTransferTaxForm({ initialData, onPreview }: { initia
                                     <Button variant="outline" onClick={() => router.push("/viewTransferTaxList")}>Back to List</Button>
                                     <div className="space-x-2">
                                         <Button variant="outline" onClick={handlePreview}>👁️ Preview Invoice</Button>
-                                        <Button onClick={handlePreview} className="bg-blue-600 hover:bg-blue-700 min-w-[150px]">🖨️ Print PDF</Button>
+                                        <Button onClick={handlePreview} className=" min-w-[150px]">🖨️ Print PDF</Button>
                                     </div>
                                 </>
                             )}

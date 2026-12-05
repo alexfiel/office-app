@@ -95,11 +95,11 @@ export default function LiquidationWorkspace({ routes, userId, userName }: any){
     return (
         <div className="space-y-6">
             {/* 1. Filters */}
-            <div className="flex flex-wrap gap-4 p-4 bg-gray-50 rounded-xl border items-end">
+            <div className="flex flex-wrap gap-4 p-4 bg-muted/50 rounded-xl border items-end">
                 <div className="flex-1 min-w-[200px]">
-                    <label className="text-[10px] font-bold uppercase text-gray-400 mb-1 block tracking-wider">Target Route</label>
+                    <label className="text-[10px] font-bold uppercase text-muted-foreground mb-1 block tracking-wider">Target Route</label>
                     <select
-                        className="w-full border p-2.5 rounded-lg text-sm bg-white shadow-sm focus:ring-2 focus:ring-blue-500"
+                        className="w-full border p-2.5 rounded-lg text-sm bg-card focus:ring-2 focus:ring-blue-500"
                         onChange={(e) => setFilter({ ...filter, routeId: e.target.value })}
                         value={filter.routeId}
                     >
@@ -108,19 +108,19 @@ export default function LiquidationWorkspace({ routes, userId, userName }: any){
                     </select>
                 </div>
                 <div className="flex-1 min-w-[200px]">
-                    <label className="text-[10px] font-bold uppercase text-gray-400 mb-1 block tracking-wider">Trip Date Begin</label>
+                    <label className="text-[10px] font-bold uppercase text-muted-foreground mb-1 block tracking-wider">Trip Date Begin</label>
                     <input
                         type="date"
-                        className="w-full border p-2.5 rounded-lg text-sm bg-white shadow-sm focus:ring-2 focus:ring-blue-500"
+                        className="w-full border p-2.5 rounded-lg text-sm bg-card focus:ring-2 focus:ring-blue-500"
                         onChange={(e) => setFilter({ ...filter, startDate: e.target.value })}
                         value={filter.startDate}
                     />
                 </div>
                 <div className="flex-1 min-w-[200px]">
-                    <label className="text-[10px] font-bold uppercase text-gray-400 mb-1 block tracking-wider">Trip Date End</label>
+                    <label className="text-[10px] font-bold uppercase text-muted-foreground mb-1 block tracking-wider">Trip Date End</label>
                     <input
                         type="date"
-                        className="w-full border p-2.5 rounded-lg text-sm bg-white shadow-sm focus:ring-2 focus:ring-blue-500"
+                        className="w-full border p-2.5 rounded-lg text-sm bg-card focus:ring-2 focus:ring-blue-500"
                         onChange={(e) => setFilter({ ...filter, endDate: e.target.value })}
                         value={filter.endDate}
                     />
@@ -136,13 +136,13 @@ export default function LiquidationWorkspace({ routes, userId, userName }: any){
 
             {/* 2. Bulk Action Toolbar */}
             {selectedIds.length > 0 && (
-                <div className="flex justify-between items-center p-4 bg-blue-50 border border-blue-100 rounded-xl animate-in fade-in slide-in-from-top-4">
-                    <span className="text-sm font-semibold text-blue-700">
+                <div className="flex justify-between items-center p-4 bg-muted border border-border rounded-xl animate-in fade-in slide-in-from-top-4">
+                    <span className="text-sm font-semibold text-primary">
                         {selectedIds.length} Trip{selectedIds.length > 1 ? 's' : ''} Selected
                     </span>
                     <button
                         onClick={openBulkModal}
-                        className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-blue-700 shadow-md active:scale-95 transition-all"
+                        className="bg-primary text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-primary/90 active:scale-95 transition-all"
                     >
                         Liquidate Batch
                     </button>
@@ -150,14 +150,14 @@ export default function LiquidationWorkspace({ routes, userId, userName }: any){
             )}
 
             {/* 3. Pending Trips Table */}
-            <div className="border rounded-xl overflow-hidden bg-white shadow-sm">
+            <div className="border rounded-xl overflow-hidden bg-card">
                 <table className="w-full text-left text-sm">
-                    <thead className="bg-gray-50 text-gray-600 font-bold border-b">
+                    <thead className="bg-muted/50 text-muted-foreground font-bold border-b">
                         <tr>
                             <th className="p-4 w-10">
                                 <input 
                                     type="checkbox" 
-                                    className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                                    className="rounded border-border text-primary focus:ring-blue-500"
                                     onChange={handleSelectAll}
                                     checked={trips.length > 0 && selectedIds.length === trips.length}
                                 />
@@ -172,27 +172,27 @@ export default function LiquidationWorkspace({ routes, userId, userName }: any){
                     <tbody className="divide-y divide-gray-200">
                         {trips.length === 0 && (
                             <tr>
-                                <td colSpan={6} className="p-12 text-center text-gray-400">
+                                <td colSpan={6} className="p-12 text-center text-muted-foreground">
                                     <p className="font-medium">No pending trips found.</p>
                                     <p className="text-xs">Select a route and date above to see trips awaiting liquidation.</p>
                                 </td>
                             </tr>
                         )}
                         {trips.map((trip) => (
-                            <tr key={trip.id} className={`hover:bg-gray-50 transition-colors ${selectedIds.includes(trip.id) ? 'bg-blue-50/30' : ''}`}>
+                            <tr key={trip.id} className={`hover:bg-muted/50 transition-colors ${selectedIds.includes(trip.id) ? 'bg-muted' : ''}`}>
                                 <td className="p-4 text-center">
                                     <input 
                                         type="checkbox" 
-                                        className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                                        className="rounded border-border text-primary focus:ring-blue-500"
                                         checked={selectedIds.includes(trip.id)}
                                         onChange={() => toggleSelect(trip.id)}
                                     />
                                 </td>
-                                <td className="p-4 font-medium text-gray-900">{trip.driverName}</td>
-                                <td className="p-4 text-gray-600 whitespace-nowrap">{new Date(trip.departureDate).toLocaleDateString()}</td>
-                                <td className="p-4 font-mono text-gray-500 text-xs">{trip.vehiclePlateNumber}</td>
-                                <td className="p-4 text-right text-gray-600">{trip.numberofPax}</td>
-                                <td className="p-4 font-bold text-right text-gray-800">₱{trip.amount.toLocaleString()}</td>
+                                <td className="p-4 font-medium text-foreground">{trip.driverName}</td>
+                                <td className="p-4 text-muted-foreground whitespace-nowrap">{new Date(trip.departureDate).toLocaleDateString()}</td>
+                                <td className="p-4 font-mono text-muted-foreground text-xs">{trip.vehiclePlateNumber}</td>
+                                <td className="p-4 text-right text-muted-foreground">{trip.numberofPax}</td>
+                                <td className="p-4 font-bold text-right text-foreground">₱{trip.amount.toLocaleString()}</td>
                             </tr>
                         ))}
                     </tbody>
@@ -202,47 +202,47 @@ export default function LiquidationWorkspace({ routes, userId, userName }: any){
             {/* 4. Liquidation Modal */}
             {editingTrips && (
                 <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 animate-in fade-in">
-                    <form onSubmit={handleBulkSave} className="bg-white rounded-2xl p-8 w-full max-w-xl shadow-2xl space-y-6 animate-in zoom-in-95">
+                    <form onSubmit={handleBulkSave} className="bg-card rounded-2xl p-8 w-full max-w-xl space-y-6 animate-in zoom-in-95">
                         <div className="border-b pb-4">
-                            <h2 className="text-2xl font-black text-gray-900">Batch Liquidation</h2>
-                            <p className="text-sm text-gray-500">Processing {editingTrips.length} selected trip logs</p>
+                            <h2 className="text-2xl font-semibold text-foreground">Batch Liquidation</h2>
+                            <p className="text-sm text-muted-foreground">Processing {editingTrips.length} selected trip logs</p>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-6 bg-slate-50 p-4 rounded-xl border border-slate-100">
+                        <div className="grid grid-cols-2 gap-6 bg-muted/50 p-4 rounded-xl border border-border">
                             <div>
-                                <label className="text-[10px] font-bold uppercase text-slate-400 block tracking-widest">Aggregate Pax</label>
-                                <p className="text-xl font-bold text-slate-800">{totalPax.toLocaleString()}</p>
+                                <label className="text-[10px] font-bold uppercase text-muted-foreground block tracking-widest">Aggregate Pax</label>
+                                <p className="text-xl font-bold text-foreground">{totalPax.toLocaleString()}</p>
                             </div>
                             <div>
-                                <label className="text-[10px] font-bold uppercase text-slate-400 block tracking-widest">Total Amount</label>
-                                <p className="text-xl font-bold text-blue-600">₱{totalAmount.toLocaleString()}</p>
+                                <label className="text-[10px] font-bold uppercase text-muted-foreground block tracking-widest">Total Amount</label>
+                                <p className="text-xl font-bold text-primary">₱{totalAmount.toLocaleString()}</p>
                             </div>
                         </div>
 
                         {/* Editable Trip List */}
                         <div className="space-y-3">
-                            <label className="text-[10px] font-bold uppercase text-gray-400 block tracking-widest px-1">Adjust Trip Details</label>
+                            <label className="text-[10px] font-bold uppercase text-muted-foreground block tracking-widest px-1">Adjust Trip Details</label>
                             <div className="max-h-52 overflow-y-auto space-y-2.5 pr-2 custom-scrollbar">
                                 {editingTrips.map((trip) => (
-                                    <div key={trip.id} className="flex items-center justify-between gap-4 p-3 bg-white rounded-xl border border-gray-100 shadow-sm hover:border-blue-200 transition-colors">
+                                    <div key={trip.id} className="flex items-center justify-between gap-4 p-3 bg-card rounded-xl border border-border hover:border-border transition-colors">
                                         <div className="flex-1 min-w-0">
-                                            <p className="text-xs font-bold text-gray-900 truncate">{trip.driverName}</p>
-                                            <p className="text-[10px] text-gray-500 font-mono tracking-tight">{trip.vehiclePlateNumber}</p>
+                                            <p className="text-xs font-bold text-foreground truncate">{trip.driverName}</p>
+                                            <p className="text-[10px] text-muted-foreground font-mono tracking-tight">{trip.vehiclePlateNumber}</p>
                                         </div>
                                         <div className="flex items-center gap-4">
                                             <div className="w-20">
-                                                <label className="text-[8px] uppercase font-black text-gray-400 block mb-1">Pax</label>
+                                                <label className="text-[8px] uppercase font-semibold text-muted-foreground block mb-1">Pax</label>
                                                 <input 
                                                     type="number"
                                                     min="0"
                                                     value={trip.numberofPax}
                                                     onChange={(e) => updatePax(trip.id, parseInt(e.target.value) || 0)}
-                                                    className="w-full border bg-gray-50 rounded-lg py-1 px-2 text-sm font-bold text-center focus:ring-2 focus:ring-blue-500 focus:bg-white focus:outline-none transition-all"
+                                                    className="w-full border bg-muted/50 rounded-lg py-1 px-2 text-sm font-bold text-center focus:ring-2 focus:ring-blue-500 focus:bg-card focus:outline-none transition-all"
                                                 />
                                             </div>
                                             <div className="text-right min-w-[70px]">
-                                                <label className="text-[8px] uppercase font-black text-gray-400 block mb-1">Amount</label>
-                                                <p className="text-sm font-bold text-blue-600">₱{trip.amount.toLocaleString()}</p>
+                                                <label className="text-[8px] uppercase font-semibold text-muted-foreground block mb-1">Amount</label>
+                                                <p className="text-sm font-bold text-primary">₱{trip.amount.toLocaleString()}</p>
                                             </div>
                                         </div>
                                     </div>
@@ -252,24 +252,24 @@ export default function LiquidationWorkspace({ routes, userId, userName }: any){
 
                         <div className="grid grid-cols-2 gap-6">
                             <div className="space-y-1">
-                                <label className="text-xs font-bold text-gray-700">AR Number</label>
-                                <input name="arnumber" placeholder="AR-2026-XXXX" className="w-full border border-gray-300 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all" required />
+                                <label className="text-xs font-bold text-muted-foreground">AR Number</label>
+                                <input name="arnumber" placeholder="AR-2026-XXXX" className="w-full border border-border p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all" required />
                             </div>
                             <div className="space-y-1">
-                                <label className="text-xs font-bold text-gray-700">Date Paid (on AR)</label>
-                                <input name="paymentDate" type="date" defaultValue={new Date().toISOString().split('T')[0]} className="w-full border border-gray-300 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all" required />
+                                <label className="text-xs font-bold text-muted-foreground">Date Paid (on AR)</label>
+                                <input name="paymentDate" type="date" defaultValue={new Date().toISOString().split('T')[0]} className="w-full border border-border p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all" required />
                             </div>
                         </div>
 
                         <div className="space-y-1">
-                            <label className="text-xs font-bold text-gray-700">Approved By</label>
-                            <input name="approvedBy" placeholder="Officer Name" className="w-full border border-gray-300 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all" required />
+                            <label className="text-xs font-bold text-muted-foreground">Approved By</label>
+                            <input name="approvedBy" placeholder="Officer Name" className="w-full border border-border p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all" required />
                         </div>
 
                         {!userName && (
                             <div className="space-y-1">
-                                <label className="text-xs font-bold text-gray-700">Prepared By</label>
-                                <input name="preparedBy" placeholder="Your Full Name" className="w-full border border-gray-300 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all" required />
+                                <label className="text-xs font-bold text-muted-foreground">Prepared By</label>
+                                <input name="preparedBy" placeholder="Your Full Name" className="w-full border border-border p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all" required />
                             </div>
                         )}
 
@@ -277,14 +277,14 @@ export default function LiquidationWorkspace({ routes, userId, userName }: any){
                             <button 
                                 type="button" 
                                 onClick={() => setEditingTrips(null)} 
-                                className="flex-1 py-3 border border-gray-300 rounded-xl font-bold text-gray-600 hover:bg-gray-50 transition-all"
+                                className="flex-1 py-3 border border-border rounded-xl font-bold text-muted-foreground hover:bg-muted/50 transition-all"
                                 disabled={isBulkLoading}
                             >
                                 Cancel
                             </button>
                             <button 
                                 type="submit" 
-                                className="flex-1 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 shadow-lg shadow-blue-200 active:scale-[0.98] transition-all disabled:opacity-50"
+                                className="flex-1 py-3 bg-primary text-white rounded-xl font-bold hover:bg-primary/90 shadow-blue-200 active:scale-[0.98] transition-all disabled:opacity-50"
                                 disabled={isBulkLoading}
                             >
                                 {isBulkLoading ? "Processing..." : "Confirm & Liquidate"}

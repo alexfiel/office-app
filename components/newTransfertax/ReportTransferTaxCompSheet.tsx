@@ -13,6 +13,7 @@ import { calculateTaxPenalties } from '@/lib/tax-utils';
 import { getActiveHeadOfOfficeSignatory } from '@/lib/actions/signatory-actions';
 import { TAX_RATES, MIN_TAX_DUE } from '@/constants/taxRates';
 import type { NewTransferTaxDetails } from '@prisma/client';
+import { DEFAULT_HEAD_OF_OFFICE } from "@/lib/signatories";
 
 export type TransferTaxDetailItem = NewTransferTaxDetails & {
     realProperty?: {
@@ -267,12 +268,7 @@ export function ReportTransferTaxCompSheet({
         designation: string;
         office?: string | null;
         signatureUrl?: string | null;
-    }>(approver || {
-        name: "HUBERT M. INAS, CPA, BCLTE",
-        designation: "City Treasurer",
-        office: "Office of the City Treasurer",
-        signatureUrl: "",
-    });
+    }>(approver || DEFAULT_HEAD_OF_OFFICE);
     const [base64ApproverSig, setBase64ApproverSig] = useState<string>('');
 
     useEffect(() => {
@@ -666,7 +662,7 @@ export function ReportTransferTaxCompSheet({
             pdf.setFont("helvetica", "bold");
             pdf.text(creatorName.toUpperCase(), leftSignatureX + 20, currentY, { align: "center" });
 
-            const approverName = (activeApprover?.name || "HUBERT M. INAS, CPA, BCLTE").toUpperCase();
+            const approverName = (activeApprover?.name || DEFAULT_HEAD_OF_OFFICE.name).toUpperCase();
             pdf.text(approverName, rightSignatureX + 25, currentY, { align: "center" });
 
             currentY += 2;

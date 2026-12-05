@@ -234,18 +234,18 @@ export function TransferTaxApprovalDialog({
             <DialogContent 
                 showCloseButton={false}
                 style={getDialogStyle()}
-                className={`p-0 border shadow-2xl flex flex-col overflow-hidden max-w-none sm:max-w-none ${isDragging ? 'duration-0 select-none' : 'duration-200'}`}
+                className={`p-0 border flex flex-col overflow-hidden max-w-none sm:max-w-none ${isDragging ? 'duration-0 select-none' : 'duration-200'}`}
             >
                 {/* Header with Title, Status, and Resizing Controls */}
                 <div 
                     onDoubleClick={toggleMaximize}
-                    className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white p-5 border-b border-slate-800 shrink-0 select-none cursor-default"
+                    className=" text-white p-5 border-b border-slate-800 shrink-0 select-none cursor-default"
                 >
                     <DialogHeader>
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             {/* Left Brand & Title */}
                             <div className="flex items-center gap-3">
-                                <div className="p-2.5 rounded-xl bg-blue-600/30 border border-blue-400/30 backdrop-blur-sm">
+                                <div className="p-2.5 rounded-xl bg-primary/30 border border-blue-400/30 backdrop-blur-sm">
                                     <ShieldCheck className="w-6 h-6 text-blue-400" />
                                 </div>
                                 <div>
@@ -301,8 +301,8 @@ export function TransferTaxApprovalDialog({
                                         }}
                                         className={`h-8 text-xs font-medium border border-blue-400/30 ${
                                             showDeedPreview
-                                                ? 'bg-blue-600 text-white hover:bg-blue-700'
-                                                : 'bg-white/10 text-blue-200 hover:bg-white/20'
+                                                ? 'bg-primary text-white hover:bg-primary/90'
+                                                : 'bg-card/10 text-blue-200 hover:bg-card/20'
                                         }`}
                                         title={showDeedPreview ? "Hide Side-by-Side Deed Document" : "Split View: Inspect Attached Deed PDF"}
                                     >
@@ -312,11 +312,11 @@ export function TransferTaxApprovalDialog({
                                 )}
 
                                 {/* Size Preset Buttons */}
-                                <div className="hidden sm:flex items-center bg-white/10 rounded-lg p-0.5 border border-white/15 text-xs text-blue-200">
+                                <div className="hidden sm:flex items-center bg-card/10 rounded-lg p-0.5 border border-white/15 text-xs text-blue-200">
                                     <button
                                         type="button"
                                         onClick={() => { setCustomSize(null); setSizePreset("standard"); }}
-                                        className={`px-2.5 py-1 rounded-md transition-colors ${sizePreset === "standard" && !customSize ? 'bg-white text-slate-900 font-bold shadow-xs' : 'hover:text-white'}`}
+                                        className={`px-2.5 py-1 rounded-md transition-colors ${sizePreset === "standard" && !customSize ? 'bg-card text-foreground font-bold shadow-xs' : 'hover:text-white'}`}
                                         title="Standard Width (1120px)"
                                     >
                                         Standard
@@ -324,7 +324,7 @@ export function TransferTaxApprovalDialog({
                                     <button
                                         type="button"
                                         onClick={() => { setCustomSize(null); setSizePreset("wide"); }}
-                                        className={`px-2.5 py-1 rounded-md transition-colors ${sizePreset === "wide" && !customSize ? 'bg-white text-slate-900 font-bold shadow-xs' : 'hover:text-white'}`}
+                                        className={`px-2.5 py-1 rounded-md transition-colors ${sizePreset === "wide" && !customSize ? 'bg-card text-foreground font-bold shadow-xs' : 'hover:text-white'}`}
                                         title="Wide View (1480px) - Great for detailed property inspection"
                                     >
                                         Wide
@@ -332,7 +332,7 @@ export function TransferTaxApprovalDialog({
                                     <button
                                         type="button"
                                         onClick={() => { setCustomSize(null); setSizePreset("fullscreen"); }}
-                                        className={`px-2.5 py-1 rounded-md transition-colors ${sizePreset === "fullscreen" && !customSize ? 'bg-white text-slate-900 font-bold shadow-xs' : 'hover:text-white'}`}
+                                        className={`px-2.5 py-1 rounded-md transition-colors ${sizePreset === "fullscreen" && !customSize ? 'bg-card text-foreground font-bold shadow-xs' : 'hover:text-white'}`}
                                         title="Full Screen (98vw)"
                                     >
                                         Full Screen
@@ -344,7 +344,7 @@ export function TransferTaxApprovalDialog({
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => { setCustomSize(null); setSizePreset("wide"); }}
-                                        className="h-8 px-2 text-xs text-blue-300 hover:text-white hover:bg-white/10"
+                                        className="h-8 px-2 text-xs text-blue-300 hover:text-white hover:bg-card/10"
                                         title="Reset to default wide size"
                                     >
                                         <RotateCcw className="w-3.5 h-3.5 mr-1" />
@@ -357,7 +357,7 @@ export function TransferTaxApprovalDialog({
                                     variant="ghost"
                                     size="sm"
                                     onClick={toggleMaximize}
-                                    className="h-8 w-8 p-0 text-blue-200 hover:text-white hover:bg-white/10 rounded-lg"
+                                    className="h-8 w-8 p-0 text-blue-200 hover:text-white hover:bg-card/10 rounded-lg"
                                     title={sizePreset === "fullscreen" && !customSize ? "Restore Window Size" : "Maximize to Full Screen"}
                                 >
                                     {sizePreset === "fullscreen" && !customSize ? (
@@ -384,17 +384,17 @@ export function TransferTaxApprovalDialog({
                     {/* Metadata Header Sub-Bar */}
                     <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-4 pt-3 border-t border-slate-800 text-xs">
                         <div>
-                            <span className="text-slate-400 block font-medium">Control Number</span>
+                            <span className="text-muted-foreground block font-medium">Control Number</span>
                             <span className="font-mono font-bold text-white text-sm tracking-wide">{tax.t_controlNumber}</span>
                         </div>
                         <div>
-                            <span className="text-slate-400 block font-medium">Date Computed</span>
+                            <span className="text-muted-foreground block font-medium">Date Computed</span>
                             <span className="text-slate-200">
                                 {tax.t_DateCompute ? format(new Date(tax.t_DateCompute), "MMM d, yyyy") : "N/A"}
                             </span>
                         </div>
                         <div>
-                            <span className="text-slate-400 block font-medium">Validity Date</span>
+                            <span className="text-muted-foreground block font-medium">Validity Date</span>
                             <span className={`font-medium ${isExpired ? 'text-red-300 font-bold flex items-center gap-1' : 'text-slate-200'}`}>
                                 {isExpired && <AlertTriangle className="w-3 h-3 text-red-400 shrink-0" />}
                                 {validityDate && validityDate.getFullYear() >= 2099
@@ -405,13 +405,13 @@ export function TransferTaxApprovalDialog({
                             </span>
                         </div>
                         <div>
-                            <span className="text-slate-400 block font-medium">Assessed By</span>
+                            <span className="text-muted-foreground block font-medium">Assessed By</span>
                             <span className="text-slate-200 truncate block">
                                 {tax.user?.name || "Assessor Staff"}
                             </span>
                         </div>
                         <div>
-                            <span className="text-slate-400 block font-medium">Payment Reference</span>
+                            <span className="text-muted-foreground block font-medium">Payment Reference</span>
                             <span className="text-slate-300 font-mono truncate block">
                                 {tax.t_paymentReference || "Unpaid"}
                             </span>
@@ -420,7 +420,7 @@ export function TransferTaxApprovalDialog({
                 </div>
 
                 {/* Body Content Container (Scrollable or Split-View) */}
-                <div className="flex-1 flex overflow-hidden bg-slate-50/50">
+                <div className="flex-1 flex overflow-hidden bg-muted/50">
                     {/* Left / Primary Pane: Assessment & Computation Details */}
                     <div className="flex-1 overflow-y-auto p-6 space-y-6">
                         {/* Expiration warning if applicable */}
@@ -457,7 +457,7 @@ export function TransferTaxApprovalDialog({
                                         )}
                                     </div>
                                 </div>
-                                <span className="text-[11px] font-mono font-bold text-emerald-700 uppercase bg-white px-2.5 py-1 rounded shadow-xs border border-emerald-200">
+                                <span className="text-[11px] font-mono font-bold text-emerald-700 uppercase bg-card px-2.5 py-1 rounded shadow-xs border border-emerald-200">
                                     Ready for Payment
                                 </span>
                             </div>
@@ -473,7 +473,7 @@ export function TransferTaxApprovalDialog({
                                     <h4 className="text-sm font-bold text-amber-950">
                                         Returned for Revision Notes
                                     </h4>
-                                    <p className="text-xs text-amber-900 mt-1 italic bg-white p-2 rounded-lg border border-amber-200">
+                                    <p className="text-xs text-amber-900 mt-1 italic bg-card p-2 rounded-lg border border-amber-200">
                                         "{tax.t_approvalRemarks}"
                                     </p>
                                 </div>
@@ -483,18 +483,18 @@ export function TransferTaxApprovalDialog({
                         {/* Top Summary Row: Notarial Document Verification & Financial Highlights */}
                         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
                             {/* Notarial Document Information Card */}
-                            <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-4 shadow-xs flex flex-col justify-between">
+                            <div className="lg:col-span-6 bg-card border border-border rounded-xl p-4 shadow-xs flex flex-col justify-between">
                                 <div>
                                     <div className="flex items-center justify-between mb-3">
-                                        <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                                            <FileText className="w-4 h-4 text-blue-600" />
+                                        <h4 className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
+                                            <FileText className="w-4 h-4 text-primary" />
                                             Notarial Deed Information
                                         </h4>
                                         {tax.notarialDocument?.document_url && (
                                             <Button
                                                 variant="outline"
                                                 size="sm"
-                                                className="h-7 text-xs text-blue-600 border-blue-200 hover:bg-blue-50"
+                                                className="h-7 text-xs text-primary border-border hover:bg-muted"
                                                 onClick={() => window.open(tax.notarialDocument.document_url, '_blank')}
                                             >
                                                 <Paperclip className="w-3.5 h-3.5 mr-1" />
@@ -506,79 +506,79 @@ export function TransferTaxApprovalDialog({
 
                                     <div className="grid grid-cols-2 gap-3 text-xs">
                                         <div>
-                                            <span className="text-slate-500 block">Document Name</span>
-                                            <span className="font-semibold text-slate-900">{tax.notarialDocument?.documentName || "N/A"}</span>
+                                            <span className="text-muted-foreground block">Document Name</span>
+                                            <span className="font-semibold text-foreground">{tax.notarialDocument?.documentName || "N/A"}</span>
                                         </div>
                                         <div>
-                                            <span className="text-slate-500 block">Document Type</span>
-                                            <span className="font-medium text-slate-800">{tax.notarialDocument?.documentType || "N/A"}</span>
+                                            <span className="text-muted-foreground block">Document Type</span>
+                                            <span className="font-medium text-foreground">{tax.notarialDocument?.documentType || "N/A"}</span>
                                         </div>
                                         <div>
-                                            <span className="text-slate-500 block">Doc / Book / Page / Series</span>
-                                            <span className="font-medium text-slate-800">{tax.notarialDocument?.documentNumber || "N/A"}</span>
+                                            <span className="text-muted-foreground block">Doc / Book / Page / Series</span>
+                                            <span className="font-medium text-foreground">{tax.notarialDocument?.documentNumber || "N/A"}</span>
                                         </div>
                                         <div>
-                                            <span className="text-slate-500 block">Notarized By</span>
-                                            <span className="font-medium text-slate-800">{tax.notarialDocument?.notarizedBy || "N/A"}</span>
+                                            <span className="text-muted-foreground block">Notarized By</span>
+                                            <span className="font-medium text-foreground">{tax.notarialDocument?.notarizedBy || "N/A"}</span>
                                         </div>
                                     </div>
                                 </div>
 
-                                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                                    <span>Notarial Date: <strong className="text-slate-700">{tax.notarialDocument?.notarialDate ? format(new Date(tax.notarialDocument.notarialDate), "MMMM d, yyyy") : "N/A"}</strong></span>
-                                    <span>Days Elapsed: <strong className="text-slate-700">{tax.t_daysElapsed || 0} days</strong></span>
+                                <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
+                                    <span>Notarial Date: <strong className="text-muted-foreground">{tax.notarialDocument?.notarialDate ? format(new Date(tax.notarialDocument.notarialDate), "MMMM d, yyyy") : "N/A"}</strong></span>
+                                    <span>Days Elapsed: <strong className="text-muted-foreground">{tax.t_daysElapsed || 0} days</strong></span>
                                 </div>
                             </div>
 
                             {/* Financial Summary Calculation Highlights */}
-                            <div className="lg:col-span-6 bg-gradient-to-br from-blue-50/70 via-indigo-50/40 to-slate-50 border border-blue-100 rounded-xl p-4 shadow-xs flex flex-col justify-between">
+                            <div className="lg:col-span-6 border border-border rounded-xl p-4 shadow-xs flex flex-col justify-between">
                                 <div>
                                     <div className="flex items-center justify-between mb-3">
-                                        <h4 className="text-xs font-bold text-blue-900 uppercase tracking-wider flex items-center gap-1.5">
-                                            <Calculator className="w-4 h-4 text-blue-600" />
+                                        <h4 className="text-xs font-bold text-primary uppercase tracking-wider flex items-center gap-1.5">
+                                            <Calculator className="w-4 h-4 text-primary" />
                                             Tax Assessment Summary
                                         </h4>
-                                        <span className="text-[11px] font-medium text-blue-700 bg-blue-100/60 px-2 py-0.5 rounded">
+                                        <span className="text-[11px] font-medium text-primary bg-muted px-2 py-0.5 rounded">
                                             Rate: 0.75% (Php 500 Min.)
                                         </span>
                                     </div>
 
                                     <div className="grid grid-cols-3 gap-3 text-xs">
                                         <div>
-                                            <span className="text-slate-500 block">Total Market Value</span>
-                                            <span className="font-mono font-semibold text-slate-800 text-sm">
+                                            <span className="text-muted-foreground block">Total Market Value</span>
+                                            <span className="font-mono font-semibold text-foreground text-sm">
                                                 ₱{totalMarketValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                             </span>
                                         </div>
                                         <div>
-                                            <span className="text-slate-500 block">Total Consideration</span>
-                                            <span className="font-mono font-semibold text-slate-800 text-sm">
+                                            <span className="text-muted-foreground block">Total Consideration</span>
+                                            <span className="font-mono font-semibold text-foreground text-sm">
                                                 ₱{totalConsideration.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                             </span>
                                         </div>
                                         <div>
-                                            <span className="text-slate-500 block">Assessed Tax Base</span>
-                                            <span className="font-mono font-bold text-blue-900 text-sm">
+                                            <span className="text-muted-foreground block">Assessed Tax Base</span>
+                                            <span className="font-mono font-bold text-primary text-sm">
                                                 ₱{totalTaxBase.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                             </span>
                                         </div>
                                     </div>
 
-                                    <div className="grid grid-cols-3 gap-3 text-xs mt-3 pt-3 border-t border-blue-100/80">
+                                    <div className="grid grid-cols-3 gap-3 text-xs mt-3 pt-3 border-t border-border">
                                         <div>
-                                            <span className="text-slate-500 block">Basic Tax Due</span>
-                                            <span className="font-mono font-semibold text-slate-700">
+                                            <span className="text-muted-foreground block">Basic Tax Due</span>
+                                            <span className="font-mono font-semibold text-muted-foreground">
                                                 ₱{basicTaxDue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                             </span>
                                         </div>
                                         <div>
-                                            <span className="text-slate-500 block">Surcharge (25%)</span>
+                                            <span className="text-muted-foreground block">Surcharge (25%)</span>
                                             <span className="font-mono font-semibold text-amber-700">
                                                 ₱{totalSurcharge.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                             </span>
                                         </div>
                                         <div>
-                                            <span className="text-slate-500 block">Interest ({tax.t_daysElapsed || 0}d)</span>
+                                            <span className="text-muted-foreground block">Interest ({tax.t_daysElapsed || 0}d)</span>
                                             <span className="font-mono font-semibold text-amber-700">
                                                 ₱{totalInterest.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                             </span>
@@ -586,9 +586,9 @@ export function TransferTaxApprovalDialog({
                                     </div>
                                 </div>
 
-                                <div className="mt-3 pt-3 border-t border-blue-200/80 bg-white p-2.5 rounded-lg flex items-center justify-between shadow-xs">
-                                    <span className="text-xs uppercase font-bold text-slate-600 tracking-wide">Grand Total Tax Due</span>
-                                    <span className="font-black text-emerald-600 text-xl font-mono">
+                                <div className="mt-3 pt-3 border-t border-border bg-card p-2.5 rounded-lg flex items-center justify-between shadow-xs">
+                                    <span className="text-xs uppercase font-bold text-muted-foreground tracking-wide">Grand Total Tax Due</span>
+                                    <span className="font-semibold text-emerald-600 text-xl font-mono">
                                         ₱{totalAmountDue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                     </span>
                                 </div>
@@ -596,24 +596,24 @@ export function TransferTaxApprovalDialog({
                         </div>
 
                         {/* Properties & Tax Apportionment Breakdown Table */}
-                        <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-xs">
-                            <div className="bg-slate-100/80 px-4 py-3 border-b flex flex-wrap items-center justify-between gap-2">
+                        <div className="border border-border rounded-xl overflow-hidden bg-card shadow-xs">
+                            <div className="bg-muted/50 px-4 py-3 border-b flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex items-center gap-2">
-                                    <Landmark className="w-4 h-4 text-blue-600" />
-                                    <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                                    <Landmark className="w-4 h-4 text-primary" />
+                                    <h4 className="text-xs font-bold text-foreground uppercase tracking-wider">
                                         Properties & Apportionment Breakdown
                                     </h4>
                                 </div>
-                                <div className="flex items-center gap-3 text-xs text-slate-500">
+                                <div className="flex items-center gap-3 text-xs text-muted-foreground">
                                     <span><strong>{details.length}</strong> Parcel(s) Assessed</span>
                                     <span>•</span>
-                                    <span>Total Area: <strong className="font-mono text-slate-700">{totalArea.toLocaleString()} sqm</strong></span>
+                                    <span>Total Area: <strong className="font-mono text-muted-foreground">{totalArea.toLocaleString()} sqm</strong></span>
                                 </div>
                             </div>
 
                             <div className="overflow-x-auto">
                                 <table className="w-full text-xs text-left">
-                                    <thead className="bg-slate-50 text-slate-600 uppercase font-semibold border-b border-slate-200">
+                                    <thead className="bg-muted/50 text-muted-foreground uppercase font-semibold border-b border-border">
                                         <tr>
                                             <th className="px-3 py-2.5 w-10 text-center">#</th>
                                             <th className="px-3 py-2.5">Tax Dec No.</th>
@@ -634,7 +634,7 @@ export function TransferTaxApprovalDialog({
                                     <tbody className="divide-y divide-slate-100">
                                         {details.length === 0 ? (
                                             <tr>
-                                                <td colSpan={14} className="text-center py-8 text-slate-500">
+                                                <td colSpan={14} className="text-center py-8 text-muted-foreground">
                                                     No parcel details found for this computation.
                                                 </td>
                                             </tr>
@@ -650,42 +650,42 @@ export function TransferTaxApprovalDialog({
                                                 const st = Number(dt.nt_totalTransferTaxDue || (td + sc + it));
 
                                                 return (
-                                                    <tr key={dt.id || index} className="hover:bg-blue-50/30 transition-colors">
-                                                        <td className="px-3 py-2.5 text-center text-slate-400 font-mono">
+                                                    <tr key={dt.id || index} className="hover:bg-muted transition-colors">
+                                                        <td className="px-3 py-2.5 text-center text-muted-foreground font-mono">
                                                             {index + 1}
                                                         </td>
-                                                        <td className="px-3 py-2.5 font-medium text-slate-900 whitespace-nowrap">
-                                                            <span className="font-mono bg-slate-100 text-slate-800 px-1.5 py-0.5 rounded text-[11px] font-semibold border border-slate-200">
+                                                        <td className="px-3 py-2.5 font-medium text-foreground whitespace-nowrap">
+                                                            <span className="font-mono bg-muted/50 text-foreground px-1.5 py-0.5 rounded text-[11px] font-semibold border border-border">
                                                                 {dt.realProperty?.taxdecnumber || dt.nt_taxdecnumber || "N/A"}
                                                             </span>
                                                         </td>
-                                                        <td className="px-3 py-2.5 text-slate-700 whitespace-nowrap">
+                                                        <td className="px-3 py-2.5 text-muted-foreground whitespace-nowrap">
                                                             {dt.realProperty?.lotnumber || dt.nt_lotnumber || "—"}
                                                         </td>
                                                         <td className="px-3 py-2.5 whitespace-nowrap">
-                                                            <Badge variant="outline" className="text-[10px] bg-slate-50 text-slate-700 border-slate-200">
+                                                            <Badge variant="outline" className="text-[10px] bg-muted/50 text-muted-foreground border-border">
                                                                 {dt.nt_transactiontype || "Sale"}
                                                             </Badge>
                                                         </td>
-                                                        <td className="px-3 py-2.5 text-slate-700 max-w-[140px] truncate" title={dt.nt_transferror || "N/A"}>
+                                                        <td className="px-3 py-2.5 text-muted-foreground max-w-[140px] truncate" title={dt.nt_transferror || "N/A"}>
                                                             {dt.nt_transferror || "N/A"}
                                                         </td>
-                                                        <td className="px-3 py-2.5 font-medium text-slate-900 max-w-[140px] truncate" title={dt.nt_transferee || "N/A"}>
+                                                        <td className="px-3 py-2.5 font-medium text-foreground max-w-[140px] truncate" title={dt.nt_transferee || "N/A"}>
                                                             {dt.nt_transferee || "N/A"}
                                                         </td>
-                                                        <td className="px-3 py-2.5 text-right font-mono text-slate-700 whitespace-nowrap">
+                                                        <td className="px-3 py-2.5 text-right font-mono text-muted-foreground whitespace-nowrap">
                                                             {parcelArea.toLocaleString()}
                                                         </td>
-                                                        <td className="px-3 py-2.5 text-right font-mono text-slate-700 whitespace-nowrap">
+                                                        <td className="px-3 py-2.5 text-right font-mono text-muted-foreground whitespace-nowrap">
                                                             ₱{mv.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                         </td>
-                                                        <td className="px-3 py-2.5 text-right font-mono text-slate-700 whitespace-nowrap">
+                                                        <td className="px-3 py-2.5 text-right font-mono text-muted-foreground whitespace-nowrap">
                                                             ₱{cv.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                         </td>
-                                                        <td className="px-3 py-2.5 text-right font-mono font-medium text-blue-900 whitespace-nowrap">
+                                                        <td className="px-3 py-2.5 text-right font-mono font-medium text-primary whitespace-nowrap">
                                                             ₱{tb.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                         </td>
-                                                        <td className="px-3 py-2.5 text-right font-mono text-slate-700 whitespace-nowrap">
+                                                        <td className="px-3 py-2.5 text-right font-mono text-muted-foreground whitespace-nowrap">
                                                             ₱{td.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                         </td>
                                                         <td className="px-3 py-2.5 text-right font-mono text-amber-700 whitespace-nowrap">
@@ -694,7 +694,7 @@ export function TransferTaxApprovalDialog({
                                                         <td className="px-3 py-2.5 text-right font-mono text-amber-700 whitespace-nowrap">
                                                             ₱{it.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                         </td>
-                                                        <td className="px-3 py-2.5 text-right font-mono font-bold text-slate-900 whitespace-nowrap bg-slate-50/50">
+                                                        <td className="px-3 py-2.5 text-right font-mono font-bold text-foreground whitespace-nowrap bg-muted/50">
                                                             ₱{st.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                         </td>
                                                     </tr>
@@ -702,24 +702,24 @@ export function TransferTaxApprovalDialog({
                                             })
                                         )}
                                     </tbody>
-                                    <tfoot className="bg-slate-100 font-bold border-t border-slate-200">
+                                    <tfoot className="bg-muted/50 font-bold border-t border-border">
                                         <tr>
-                                            <td colSpan={6} className="px-3 py-2.5 text-slate-700 uppercase tracking-wider text-[11px]">
+                                            <td colSpan={6} className="px-3 py-2.5 text-muted-foreground uppercase tracking-wider text-[11px]">
                                                 TOTALS ({details.length} parcel{details.length === 1 ? '' : 's'})
                                             </td>
-                                            <td className="px-3 py-2.5 text-right font-mono text-slate-800 whitespace-nowrap">
+                                            <td className="px-3 py-2.5 text-right font-mono text-foreground whitespace-nowrap">
                                                 {totalArea.toLocaleString()} sqm
                                             </td>
-                                            <td className="px-3 py-2.5 text-right font-mono text-slate-800 whitespace-nowrap">
+                                            <td className="px-3 py-2.5 text-right font-mono text-foreground whitespace-nowrap">
                                                 ₱{totalMarketValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                             </td>
-                                            <td className="px-3 py-2.5 text-right font-mono text-slate-800 whitespace-nowrap">
+                                            <td className="px-3 py-2.5 text-right font-mono text-foreground whitespace-nowrap">
                                                 ₱{totalConsideration.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                             </td>
-                                            <td className="px-3 py-2.5 text-right font-mono text-blue-900 whitespace-nowrap">
+                                            <td className="px-3 py-2.5 text-right font-mono text-primary whitespace-nowrap">
                                                 ₱{totalTaxBase.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                             </td>
-                                            <td className="px-3 py-2.5 text-right font-mono text-slate-800 whitespace-nowrap">
+                                            <td className="px-3 py-2.5 text-right font-mono text-foreground whitespace-nowrap">
                                                 ₱{basicTaxDue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                             </td>
                                             <td className="px-3 py-2.5 text-right font-mono text-amber-800 whitespace-nowrap">
@@ -739,13 +739,13 @@ export function TransferTaxApprovalDialog({
 
                         {/* Approver Action Panel */}
                         {isApprover ? (
-                            <div className="p-4 bg-white border border-slate-200 rounded-xl space-y-3 shadow-xs">
+                            <div className="p-4 bg-card border border-border rounded-xl space-y-3 shadow-xs">
                                 <div className="flex items-center justify-between">
-                                    <span className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                                        <UserCheck className="w-4 h-4 text-blue-600" />
+                                    <span className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
+                                        <UserCheck className="w-4 h-4 text-primary" />
                                         Approver Review Notes & Decision
                                     </span>
-                                    <Badge variant="outline" className="text-xs bg-blue-50 text-blue-700 border-blue-200 font-semibold">
+                                    <Badge variant="outline" className="text-xs bg-muted text-primary border-border font-semibold">
                                         Signed in as {currentUser?.name || "Approver"} ({currentUser?.role || "APPROVER"})
                                     </Badge>
                                 </div>
@@ -754,18 +754,18 @@ export function TransferTaxApprovalDialog({
                                     placeholder="Add approval remarks or specific reasons for returning this computation (e.g. 'Computation verified against Deed of Absolute Sale', 'Please re-verify consideration on parcel 2')..."
                                     value={remarks}
                                     onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setRemarks(e.target.value)}
-                                    className="text-xs bg-slate-50/50 resize-none min-h-[70px]"
+                                    className="text-xs bg-muted/50 resize-none min-h-[70px]"
                                     rows={2}
                                     disabled={isSubmitting}
                                 />
                             </div>
                         ) : (
-                            <div className="p-3.5 bg-slate-100/70 border border-slate-200 rounded-xl flex items-center gap-3 text-xs text-slate-600">
-                                <ShieldCheck className="w-5 h-5 text-slate-400 shrink-0" />
+                            <div className="p-3.5 bg-muted/50 border border-border rounded-xl flex items-center gap-3 text-xs text-muted-foreground">
+                                <ShieldCheck className="w-5 h-5 text-muted-foreground shrink-0" />
                                 <div>
-                                    <span className="font-semibold text-slate-800">Audit & Read-Only Mode</span>
-                                    <p className="text-slate-500">
-                                        You are currently reviewing this computation in read-only audit mode. To officially approve or return assessments, an account with the <span className="font-semibold text-slate-700">APPROVER</span> or <span className="font-semibold text-slate-700">ADMIN</span> role is required.
+                                    <span className="font-semibold text-foreground">Audit & Read-Only Mode</span>
+                                    <p className="text-muted-foreground">
+                                        You are currently reviewing this computation in read-only audit mode. To officially approve or return assessments, an account with the <span className="font-semibold text-muted-foreground">APPROVER</span> or <span className="font-semibold text-muted-foreground">ADMIN</span> role is required.
                                     </p>
                                 </div>
                             </div>
@@ -774,17 +774,17 @@ export function TransferTaxApprovalDialog({
 
                     {/* Right / Secondary Pane: Embedded Live Attached Deed PDF Preview */}
                     {showDeedPreview && tax.notarialDocument?.document_url && (
-                        <div className="w-1/2 min-w-[380px] h-full flex flex-col border-l border-slate-200 bg-slate-100">
-                            <div className="p-3 bg-slate-200/70 border-b border-slate-300 flex items-center justify-between text-xs">
-                                <span className="font-bold text-slate-800 flex items-center gap-1.5">
-                                    <Paperclip className="w-3.5 h-3.5 text-blue-600" />
+                        <div className="w-1/2 min-w-[380px] h-full flex flex-col border-l border-border bg-muted/50">
+                            <div className="p-3 bg-slate-200/70 border-b border-border flex items-center justify-between text-xs">
+                                <span className="font-bold text-foreground flex items-center gap-1.5">
+                                    <Paperclip className="w-3.5 h-3.5 text-primary" />
                                     Attached Notarial Deed Document
                                 </span>
                                 <div className="flex items-center gap-1.5">
                                     <Button
                                         variant="ghost"
                                         size="sm"
-                                        className="h-6 px-2 text-[11px] text-blue-700 hover:bg-blue-100"
+                                        className="h-6 px-2 text-[11px] text-primary hover:bg-muted"
                                         onClick={() => window.open(tax.notarialDocument.document_url, '_blank')}
                                     >
                                         <ExternalLink className="w-3 h-3 mr-1" />
@@ -793,7 +793,7 @@ export function TransferTaxApprovalDialog({
                                     <Button
                                         variant="ghost"
                                         size="sm"
-                                        className="h-6 w-6 p-0 text-slate-500 hover:text-slate-800 hover:bg-slate-300"
+                                        className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground hover:bg-slate-300"
                                         onClick={() => setShowDeedPreview(false)}
                                         title="Close Deed Preview"
                                     >
@@ -804,7 +804,7 @@ export function TransferTaxApprovalDialog({
                             <div className="flex-1 w-full h-full p-2 bg-slate-200/40">
                                 <iframe 
                                     src={tax.notarialDocument.document_url} 
-                                    className="w-full h-full rounded-lg border border-slate-300 bg-white shadow-xs" 
+                                    className="w-full h-full rounded-lg border border-border bg-card shadow-xs" 
                                     title="Notarial Document Preview"
                                 />
                             </div>
@@ -813,11 +813,11 @@ export function TransferTaxApprovalDialog({
                 </div>
 
                 {/* Footer Controls & Resize Drag Handle */}
-                <DialogFooter className="p-4 bg-slate-100/90 border-t border-slate-200 shrink-0 flex items-center justify-between gap-3 relative select-none">
+                <DialogFooter className="p-4 bg-muted/50 border-t border-border shrink-0 flex items-center justify-between gap-3 relative select-none">
                     {/* Left: Size info & quick reset */}
-                    <div className="flex items-center gap-3 text-xs text-slate-500">
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
                         <span>
-                            View Mode: <strong className="text-slate-700 font-medium">{customSize ? `Custom (${customSize.width} × ${customSize.height}px)` : sizePreset.toUpperCase()}</strong>
+                            View Mode: <strong className="text-muted-foreground font-medium">{customSize ? `Custom (${customSize.width} × ${customSize.height}px)` : sizePreset.toUpperCase()}</strong>
                         </span>
                         <span className="hidden md:inline">• Drag bottom-right corner to freely resize</span>
                     </div>
@@ -852,7 +852,7 @@ export function TransferTaxApprovalDialog({
 
                                 <Button
                                     size="sm"
-                                    className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm font-semibold px-4"
+                                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4"
                                     onClick={handleApprove}
                                     disabled={isSubmitting}
                                 >
@@ -870,7 +870,7 @@ export function TransferTaxApprovalDialog({
                     {/* Resizable Corner Handle */}
                     <div 
                         onMouseDown={handleResizeMouseDown}
-                        className="absolute bottom-0 right-0 w-6 h-6 cursor-nwse-resize flex items-end justify-end p-1 text-slate-400 hover:text-blue-600 transition-colors z-20 group"
+                        className="absolute bottom-0 right-0 w-6 h-6 cursor-nwse-resize flex items-end justify-end p-1 text-muted-foreground hover:text-primary transition-colors z-20 group"
                         title="Click and drag to freely resize dialog width and height"
                     >
                         <svg className="w-3.5 h-3.5 fill-current opacity-60 group-hover:opacity-100" viewBox="0 0 10 10">

@@ -34,7 +34,7 @@ export default function DeleteTrip({ trip, isPending = true, isAdmin = false, on
                     className={`text-xs px-3 py-1.5 rounded-lg border transition-colors ml-2 inline-flex items-center ${
                         isPending || isAdmin
                             ? 'text-red-600 hover:text-red-800 bg-red-50 border-red-100' 
-                            : 'text-slate-400 bg-slate-100 border-slate-200 cursor-not-allowed opacity-50'
+                            : 'text-muted-foreground bg-muted/50 border-border cursor-not-allowed opacity-50'
                     }`}
                     title={isPending || isAdmin ? "Delete Trip" : "Cannot delete a liquidated (Done) trip"}
                 >

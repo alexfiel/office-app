@@ -230,17 +230,17 @@ export function TransferTaxTransaction() {
 
     return (
         <div className="max-w-4xl mx-auto py-8 px-4 sm:px-6">
-            <Card className="border-2 shadow-lg rounded-2xl overflow-hidden bg-white mb-8">
-                <div className="bg-gradient-to-r from-emerald-50 to-teal-50/50 pt-8 pb-6 px-6 border-b">
+            <Card className="border-2 rounded-2xl overflow-hidden bg-card mb-8">
+                <div className=" pt-8 pb-6 px-6 border-b">
                     <CardHeader className="text-center space-y-4 p-0">
-                        <div className="mx-auto bg-white w-16 h-16 rounded-full flex items-center justify-center shadow-sm border border-emerald-100">
+                        <div className="mx-auto bg-card w-16 h-16 rounded-full flex items-center justify-center border border-emerald-100">
                             <UserCircle2 className="w-8 h-8 text-emerald-600" />
                         </div>
                         <div className="space-y-1.5">
-                            <CardTitle className="text-2xl font-bold tracking-tight text-gray-900">
+                            <CardTitle className="text-2xl font-bold tracking-tight text-foreground">
                                 Transaction Details
                             </CardTitle>
-                            <CardDescription className="text-base text-gray-500 max-w-md mx-auto">
+                            <CardDescription className="text-base text-muted-foreground max-w-md mx-auto">
                                 Enter the transaction details for the selected properties to compute the transfer tax.
                             </CardDescription>
                         </div>
@@ -251,9 +251,9 @@ export function TransferTaxTransaction() {
                     {/* Selected Properties Summary */}
                     <div className="space-y-3">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b pb-2 gap-2">
-                            <h3 className="text-sm font-bold text-gray-700 uppercase tracking-wider">Properties Subject to Transfer ({cart.length})</h3>
+                            <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider">Properties Subject to Transfer ({cart.length})</h3>
                             <div className="text-left sm:text-right bg-emerald-50 px-3 py-1 rounded border border-emerald-100">
-                                <span className="text-xs font-semibold text-gray-600 uppercase tracking-wide mr-2">Total Market Value:</span>
+                                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mr-2">Total Market Value:</span>
                                 <span className="font-bold text-emerald-700 text-sm">₱{totalMarketValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                             </div>
                         </div>
@@ -316,42 +316,42 @@ export function TransferTaxTransaction() {
                                 }
 
                                 return (
-                                    <div key={property.id} className="flex flex-col gap-4 p-4 border border-gray-100 rounded-xl bg-gray-50/50">
+                                    <div key={property.id} className="flex flex-col gap-4 p-4 border border-border rounded-xl bg-muted/50">
                                         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                                             <div className="flex items-start gap-3">
-                                                <div className="p-2.5 rounded-lg bg-gray-200/50 text-gray-500 shrink-0">
+                                                <div className="p-2.5 rounded-lg bg-gray-200/50 text-muted-foreground shrink-0">
                                                     <Building2 className="w-5 h-5" />
                                                 </div>
                                                 <div>
-                                                    <h4 className="font-bold text-gray-900">{property.owner}</h4>
-                                                    <p className="text-sm text-gray-600 mt-0.5">
-                                                        Tax Dec: <span className="font-medium text-gray-900">{property.taxdecnumber}</span>
+                                                    <h4 className="font-bold text-foreground">{property.owner}</h4>
+                                                    <p className="text-sm text-muted-foreground mt-0.5">
+                                                        Tax Dec: <span className="font-medium text-foreground">{property.taxdecnumber}</span>
                                                         <span className="mx-2">•</span>
-                                                        Lot No: <span className="font-medium text-gray-900">{property.lotNumber || "N/A"}</span>
+                                                        Lot No: <span className="font-medium text-foreground">{property.lotNumber || "N/A"}</span>
                                                         <span className="mx-2">•</span>
-                                                        Area: <span className="font-medium text-gray-900">{property.area} sq.m.</span>
+                                                        Area: <span className="font-medium text-foreground">{property.area} sq.m.</span>
                                                     </p>
                                                 </div>
                                             </div>
-                                            <div className="text-right w-full sm:w-auto mt-2 sm:mt-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-gray-200">
-                                                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                                            <div className="text-right w-full sm:w-auto mt-2 sm:mt-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-border">
+                                                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                                                     {isEjsType || isPartitionOrExchangeType || isAdjudicationType || isSaleType ? "Adjusted Market Value" : "Market Value"}
                                                 </p>
-                                                <p className="font-bold text-gray-900">₱{displayValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                                                <p className="font-bold text-foreground">₱{displayValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                                             </div>
                                         </div>
 
                                         {isEjsType && pData && pData.parsedOwners.length > 0 && (
-                                            <div className="mt-2 pt-4 border-t border-gray-200/60 animate-in fade-in duration-300">
+                                            <div className="mt-2 pt-4 border-t border-border/60 animate-in fade-in duration-300">
                                                 <div className="flex items-center gap-2 mb-3">
                                                     <CheckSquare className="w-4 h-4 text-emerald-600" />
-                                                    <p className="text-sm font-semibold text-gray-800">
+                                                    <p className="text-sm font-semibold text-foreground">
                                                         Select owner(s) {transactionType === "Extrajudicial Settlement" ? "who are deceased:" : "waiving / donating their share:"}
                                                     </p>
                                                 </div>
                                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                                                     {pData.parsedOwners.map((ownerName, idx) => (
-                                                        <div key={idx} className="flex items-center space-x-2 bg-white p-2 rounded-md border border-gray-100 shadow-sm">
+                                                        <div key={idx} className="flex items-center space-x-2 bg-card p-2 rounded-md border border-border">
                                                             <Checkbox
                                                                 id={`${property.id}-owner-${idx}`}
                                                                 checked={pData.selectedOwners.includes(ownerName)}
@@ -391,9 +391,9 @@ export function TransferTaxTransaction() {
                                         )}
 
                                         {isPartitionOrExchangeType && pData && (
-                                            <div className="mt-2 pt-4 border-t border-gray-200/60 animate-in fade-in duration-300 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                            <div className="mt-2 pt-4 border-t border-border/60 animate-in fade-in duration-300 grid grid-cols-1 sm:grid-cols-2 gap-4">
                                                 <div className="space-y-2">
-                                                    <Label htmlFor={`area-${property.id}`} className="text-sm font-medium text-gray-700">Supplied Area (sq.m.)</Label>
+                                                    <Label htmlFor={`area-${property.id}`} className="text-sm font-medium text-muted-foreground">Supplied Area (sq.m.)</Label>
                                                     <Input
                                                         id={`area-${property.id}`}
                                                         type="number"
@@ -411,11 +411,11 @@ export function TransferTaxTransaction() {
                                                                 }
                                                             }));
                                                         }}
-                                                        className="bg-gray-50/50 focus:bg-white shadow-sm h-11"
+                                                        className="bg-muted/50 focus:bg-card h-11"
                                                     />
                                                 </div>
                                                 <div className="space-y-2">
-                                                    <Label htmlFor={`lot-${property.id}`} className="text-sm font-medium text-gray-700">New Lot Number</Label>
+                                                    <Label htmlFor={`lot-${property.id}`} className="text-sm font-medium text-muted-foreground">New Lot Number</Label>
                                                     <Input
                                                         id={`lot-${property.id}`}
                                                         type="text"
@@ -430,17 +430,17 @@ export function TransferTaxTransaction() {
                                                                 }
                                                             }));
                                                         }}
-                                                        className="bg-gray-50/50 focus:bg-white shadow-sm h-11 uppercase"
+                                                        className="bg-muted/50 focus:bg-card h-11 uppercase"
                                                     />
                                                 </div>
                                             </div>
                                         )}
 
                                         {isAdjudicationType && pData && (
-                                            <div className="mt-2 pt-4 border-t border-gray-200/60 animate-in fade-in duration-300 space-y-4">
+                                            <div className="mt-2 pt-4 border-t border-border/60 animate-in fade-in duration-300 space-y-4">
                                                 <div className="flex gap-4">
                                                     <div className="flex-1 space-y-2">
-                                                        <Label className="text-sm font-medium text-gray-700">Adjudication Scope</Label>
+                                                        <Label className="text-sm font-medium text-muted-foreground">Adjudication Scope</Label>
                                                         <Select
                                                             value={pData.adjudicationType || ""}
                                                             onValueChange={(val: "Whole" | "Portion") => {
@@ -456,7 +456,7 @@ export function TransferTaxTransaction() {
                                                                 }));
                                                             }}
                                                         >
-                                                            <SelectTrigger className="bg-white">
+                                                            <SelectTrigger className="bg-card">
                                                                 <SelectValue placeholder="Select Scope" />
                                                             </SelectTrigger>
                                                             <SelectContent>
@@ -470,7 +470,7 @@ export function TransferTaxTransaction() {
                                                 {pData.adjudicationType === "Portion" && (
                                                     <div className="flex flex-col sm:flex-row gap-4 p-4 border border-emerald-100 bg-emerald-50/30 rounded-lg">
                                                         <div className="flex-1 space-y-2">
-                                                            <Label className="text-sm font-medium text-gray-700">Compute By</Label>
+                                                            <Label className="text-sm font-medium text-muted-foreground">Compute By</Label>
                                                             <Select
                                                                 value={pData.portionType || ""}
                                                                 onValueChange={(val: "Percent" | "Area") => {
@@ -486,7 +486,7 @@ export function TransferTaxTransaction() {
                                                                     }));
                                                                 }}
                                                             >
-                                                                <SelectTrigger className="bg-white">
+                                                                <SelectTrigger className="bg-card">
                                                                     <SelectValue placeholder="Select Type" />
                                                                 </SelectTrigger>
                                                                 <SelectContent>
@@ -498,7 +498,7 @@ export function TransferTaxTransaction() {
 
                                                         {pData.portionType === "Percent" && (
                                                             <div className="flex-1 space-y-2">
-                                                                <Label className="text-sm font-medium text-gray-700">Percent Share (%)</Label>
+                                                                <Label className="text-sm font-medium text-muted-foreground">Percent Share (%)</Label>
                                                                 <Input
                                                                     type="number"
                                                                     min="0"
@@ -516,7 +516,7 @@ export function TransferTaxTransaction() {
                                                                             }
                                                                         }));
                                                                     }}
-                                                                    className="bg-white"
+                                                                    className="bg-card"
                                                                 />
                                                             </div>
                                                         )}
@@ -524,7 +524,7 @@ export function TransferTaxTransaction() {
                                                         {pData.portionType === "Area" && (
                                                             <>
                                                                 <div className="flex-1 space-y-2">
-                                                                    <Label className="text-sm font-medium text-gray-700">Supplied Area (sq.m.)</Label>
+                                                                    <Label className="text-sm font-medium text-muted-foreground">Supplied Area (sq.m.)</Label>
                                                                     <Input
                                                                         type="number"
                                                                         min="0"
@@ -541,11 +541,11 @@ export function TransferTaxTransaction() {
                                                                                 }
                                                                             }));
                                                                         }}
-                                                                        className="bg-white"
+                                                                        className="bg-card"
                                                                     />
                                                                 </div>
                                                                 <div className="flex-1 space-y-2">
-                                                                    <Label className="text-sm font-medium text-gray-700">New Lot Number</Label>
+                                                                    <Label className="text-sm font-medium text-muted-foreground">New Lot Number</Label>
                                                                     <Input
                                                                         type="text"
                                                                         placeholder="e.g. 123-A"
@@ -559,7 +559,7 @@ export function TransferTaxTransaction() {
                                                                                 }
                                                                             }));
                                                                         }}
-                                                                        className="bg-white"
+                                                                        className="bg-card"
                                                                     />
                                                                 </div>
                                                             </>
@@ -570,10 +570,10 @@ export function TransferTaxTransaction() {
                                         )}
 
                                         {isSaleType && pData && (
-                                            <div className="mt-2 pt-4 border-t border-gray-200/60 animate-in fade-in duration-300 space-y-4">
+                                            <div className="mt-2 pt-4 border-t border-border/60 animate-in fade-in duration-300 space-y-4">
                                                 <div className="flex gap-4">
                                                     <div className="flex-1 space-y-2">
-                                                        <Label className="text-sm font-medium text-gray-700">Sale Scope</Label>
+                                                        <Label className="text-sm font-medium text-muted-foreground">Sale Scope</Label>
                                                         <Select
                                                             value={pData.saleScope || ""}
                                                             onValueChange={(val: "Whole" | "Portion") => {
@@ -588,7 +588,7 @@ export function TransferTaxTransaction() {
                                                                 }));
                                                             }}
                                                         >
-                                                            <SelectTrigger className="bg-white">
+                                                            <SelectTrigger className="bg-card">
                                                                 <SelectValue placeholder="Select Scope" />
                                                             </SelectTrigger>
                                                             <SelectContent>
@@ -602,7 +602,7 @@ export function TransferTaxTransaction() {
                                                 {pData.saleScope === "Portion" && (
                                                     <div className="flex flex-col sm:flex-row gap-4 p-4 border border-emerald-100 bg-emerald-50/30 rounded-lg">
                                                         <div className="flex-1 space-y-2">
-                                                            <Label className="text-sm font-medium text-gray-700">Sale Area (sq.m.)</Label>
+                                                            <Label className="text-sm font-medium text-muted-foreground">Sale Area (sq.m.)</Label>
                                                             <Input
                                                                 type="number"
                                                                 min="0"
@@ -619,11 +619,11 @@ export function TransferTaxTransaction() {
                                                                         }
                                                                     }));
                                                                 }}
-                                                                className="bg-white"
+                                                                className="bg-card"
                                                             />
                                                         </div>
                                                         <div className="flex-1 space-y-2">
-                                                            <Label className="text-sm font-medium text-gray-700">New Lot Number</Label>
+                                                            <Label className="text-sm font-medium text-muted-foreground">New Lot Number</Label>
                                                             <Input
                                                                 type="text"
                                                                 placeholder="e.g. 123-A"
@@ -637,7 +637,7 @@ export function TransferTaxTransaction() {
                                                                         }
                                                                     }));
                                                                 }}
-                                                                className="bg-white"
+                                                                className="bg-card"
                                                             />
                                                         </div>
                                                     </div>
@@ -652,36 +652,36 @@ export function TransferTaxTransaction() {
 
                     {/* Form Section */}
                     <div className="mt-8 space-y-5">
-                        <div className="flex items-center gap-2 border-b pb-2 border-gray-200/60">
-                            <h3 className="text-lg font-semibold text-gray-800">Transfer Information</h3>
+                        <div className="flex items-center gap-2 border-b pb-2 border-border/60">
+                            <h3 className="text-lg font-semibold text-foreground">Transfer Information</h3>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                             <div className="space-y-2">
-                                <Label htmlFor="transferor" className="text-sm font-medium text-gray-700">Transferor (Seller / Donor)</Label>
+                                <Label htmlFor="transferor" className="text-sm font-medium text-muted-foreground">Transferor (Seller / Donor)</Label>
                                 <Input
                                     id="transferor"
                                     placeholder="e.g. Juan Dela Cruz"
                                     value={transferor}
                                     onChange={(e) => setTransferor(e.target.value)}
-                                    className="bg-gray-50/50 focus:bg-white shadow-sm h-11 uppercase"
+                                    className="bg-muted/50 focus:bg-card h-11 uppercase"
                                 />
                             </div>
 
                             <div className="space-y-2">
-                                <Label htmlFor="transferee" className="text-sm font-medium text-gray-700">Transferee (Buyer / Donee)</Label>
+                                <Label htmlFor="transferee" className="text-sm font-medium text-muted-foreground">Transferee (Buyer / Donee)</Label>
                                 <Input
                                     id="transferee"
                                     placeholder="e.g. Maria Clara"
                                     value={transferee}
                                     onChange={(e) => setTransferee(e.target.value)}
-                                    className="bg-gray-50/50 focus:bg-white shadow-sm h-11 uppercase"
+                                    className="bg-muted/50 focus:bg-card h-11 uppercase"
                                 />
                             </div>
 
                             <div className="space-y-2">
-                                <Label htmlFor="transactionType" className="text-sm font-medium text-gray-700">Transaction Type</Label>
+                                <Label htmlFor="transactionType" className="text-sm font-medium text-muted-foreground">Transaction Type</Label>
                                 <Select value={transactionType} onValueChange={setTransactionType}>
-                                    <SelectTrigger id="transactionType" className="bg-gray-50/50 focus:bg-white shadow-sm h-11 w-full">
+                                    <SelectTrigger id="transactionType" className="bg-muted/50 focus:bg-card h-11 w-full">
                                         <SelectValue placeholder="Select Type of Transfer" />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -700,7 +700,7 @@ export function TransferTaxTransaction() {
 
                             {transactionType === "Sale" && (
                                 <div className="space-y-2 animate-in fade-in zoom-in-95 duration-200">
-                                    <Label htmlFor="considerationValue" className="text-sm font-medium text-gray-700">Consideration Value (₱)</Label>
+                                    <Label htmlFor="considerationValue" className="text-sm font-medium text-muted-foreground">Consideration Value (₱)</Label>
                                     <Input
                                         id="considerationValue"
                                         type="number"
@@ -709,7 +709,7 @@ export function TransferTaxTransaction() {
                                         placeholder="e.g. 1500000.00"
                                         value={considerationValue}
                                         onChange={(e) => setConsiderationValue(e.target.value)}
-                                        className="bg-gray-50/50 focus:bg-white shadow-sm h-11 font-mono text-lg"
+                                        className="bg-muted/50 focus:bg-card h-11 font-mono text-lg"
                                     />
                                 </div>
                             )}
@@ -717,19 +717,19 @@ export function TransferTaxTransaction() {
                     </div>
                 </CardContent>
 
-                <CardFooter className="px-6 py-5 border-t bg-gray-50/50 flex flex-col sm:flex-row justify-between items-center gap-4">
-                    <Button variant="ghost" onClick={handleBack} className="w-full sm:w-auto text-gray-600 hover:text-gray-900 font-medium">
+                <CardFooter className="px-6 py-5 border-t bg-muted/50 flex flex-col sm:flex-row justify-between items-center gap-4">
+                    <Button variant="ghost" onClick={handleBack} className="w-full sm:w-auto text-muted-foreground hover:text-foreground font-medium">
                         <ArrowLeft className="w-4 h-4 mr-2" />
                         Previous Step
                     </Button>
-                    <p className="text-xs text-gray-500 font-bold hidden sm:block">
+                    <p className="text-xs text-muted-foreground font-bold hidden sm:block">
                         Step 3 of 4 • Transaction Details
                     </p>
                     <Button
                         size="lg"
                         onClick={handleNext}
                         disabled={!transferee || !transferor || !transactionType || (transactionType === "Sale" && !considerationValue)}
-                        className="w-full sm:w-auto font-bold shadow-sm transition-all bg-emerald-600 hover:bg-emerald-700"
+                        className="w-full sm:w-auto font-bold transition-all bg-emerald-600 hover:bg-emerald-700"
                     >
                         <Calculator className="w-4 h-4 mr-2" />
                         Proceed to Computation

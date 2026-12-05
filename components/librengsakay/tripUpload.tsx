@@ -86,15 +86,15 @@ export default function TripUpload({ userId, routes }: { userId: string, routes:
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-end">
                 <div className="space-y-2">
                     <div className="flex justify-between items-center">
-                        <label className="text-sm font-semibold text-gray-700">1. Select Target Route</label>
+                        <label className="text-sm font-semibold text-muted-foreground">1. Select Target Route</label>
                         {selectedRoute && (
-                            <span className="text-[10px] uppercase font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
+                            <span className="text-[10px] uppercase font-bold text-primary bg-muted px-2 py-0.5 rounded">
                                 SYSTEM SUPPLIED
                             </span>
                         )}
                     </div>
                     <select
-                        className="w-full border border-gray-300 p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white shadow-sm transition-all"
+                        className="w-full border border-border p-2.5 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-card transition-all"
                         value={selectedRouteId}
                         onChange={(e) => setSelectedRouteId(e.target.value)}
                     >
@@ -105,13 +105,13 @@ export default function TripUpload({ userId, routes }: { userId: string, routes:
                     </select>
                 </div>
                 <div className="space-y-2">
-                    <label className="text-sm font-semibold text-gray-700">2. Upload CSV File</label>
+                    <label className="text-sm font-semibold text-muted-foreground">2. Upload CSV File</label>
                     <input
                         type="file"
                         accept=".csv"
                         onChange={handleFileUpload}
                         disabled={!selectedRouteId}
-                        className="block w-full text-sm text-gray-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed shadow-sm transition-all"
+                        className="block w-full text-sm text-muted-foreground file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-muted file:text-primary hover:file:bg-muted cursor-pointer border border-border rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                     />
                 </div>
             </div>
@@ -127,43 +127,43 @@ export default function TripUpload({ userId, routes }: { userId: string, routes:
                 <div className="space-y-4 pt-4 border-t animate-in fade-in slide-in-from-bottom-4">
                     <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                         <div>
-                            <h3 className="text-lg font-bold text-gray-800">Preview Trips</h3>
-                            <p className="text-xs text-gray-500">Records will be assigned to <span className="font-bold text-blue-600">{selectedRoute?.routeName}</span></p>
+                            <h3 className="text-lg font-bold text-foreground">Preview Trips</h3>
+                            <p className="text-xs text-muted-foreground">Records will be assigned to <span className="font-bold text-primary">{selectedRoute?.routeName}</span></p>
                         </div>
                         <button
                             onClick={handleConfirmUpload}
                             disabled={isUploading || !selectedRouteId}
-                            className="w-full md:w-auto bg-blue-600 text-white px-8 py-2.5 rounded-lg font-bold hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-md active:scale-95"
+                            className="w-full md:w-auto bg-primary text-white px-8 py-2.5 rounded-lg font-bold hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95"
                         >
                             {isUploading ? "Syncing to Server..." : `Save ${data.length} Trips`}
                         </button>
                     </div>
 
-                    <div className="overflow-hidden border border-gray-200 rounded-xl shadow-sm">
+                    <div className="overflow-hidden border border-border rounded-xl">
                         <table className="min-w-full divide-y divide-gray-200 text-sm text-left">
-                            <thead className="bg-gray-50">
+                            <thead className="bg-muted/50">
                                 <tr>
-                                    <th className="px-6 py-4 font-semibold text-gray-900 border-b">Date</th>
-                                    <th className="px-6 py-4 font-semibold text-gray-900 border-b">Driver</th>
-                                    <th className="px-6 py-4 font-semibold text-gray-900 border-b">Plate #</th>
-                                    <th className="px-6 py-4 font-semibold text-gray-900 text-right border-b">Pax</th>
-                                    <th className="px-6 py-4 font-semibold text-gray-900 text-right border-b">Fare</th>
+                                    <th className="px-6 py-4 font-semibold text-foreground border-b">Date</th>
+                                    <th className="px-6 py-4 font-semibold text-foreground border-b">Driver</th>
+                                    <th className="px-6 py-4 font-semibold text-foreground border-b">Plate #</th>
+                                    <th className="px-6 py-4 font-semibold text-foreground text-right border-b">Pax</th>
+                                    <th className="px-6 py-4 font-semibold text-foreground text-right border-b">Fare</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-gray-200 bg-white">
+                            <tbody className="divide-y divide-gray-200 bg-card">
                                 {data.slice(0, 10).map((row, idx) => (
-                                    <tr key={idx} className="hover:bg-gray-50 transition-colors">
-                                        <td className="px-6 py-4 whitespace-nowrap text-gray-600">{row.departureDate}</td>
-                                        <td className="px-6 py-4 whitespace-nowrap font-medium text-gray-900">{row.driverName}</td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-gray-600">{row.vehiclePlateNumber}</td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-right text-gray-600">{row.numberofPax}</td>
-                                        <td className="px-6 py-4 whitespace-nowrap text-right text-gray-600 font-mono">₱{row.fare}</td>
+                                    <tr key={idx} className="hover:bg-muted/50 transition-colors">
+                                        <td className="px-6 py-4 whitespace-nowrap text-muted-foreground">{row.departureDate}</td>
+                                        <td className="px-6 py-4 whitespace-nowrap font-medium text-foreground">{row.driverName}</td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-muted-foreground">{row.vehiclePlateNumber}</td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-right text-muted-foreground">{row.numberofPax}</td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-right text-muted-foreground font-mono">₱{row.fare}</td>
                                     </tr>
                                 ))}
                             </tbody>
                         </table>
                         {data.length > 10 && (
-                            <div className="p-3 text-center text-gray-500 text-xs italic bg-gray-50 border-t">
+                            <div className="p-3 text-center text-muted-foreground text-xs italic bg-muted/50 border-t">
                                 + {data.length - 10} additional records pending upload
                             </div>
                         )}

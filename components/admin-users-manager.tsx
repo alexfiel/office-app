@@ -100,7 +100,7 @@ export function AdminUsersManager() {
                 <TableCell>{user.email}</TableCell>
                 <TableCell>{new Date(user.createdAt).toLocaleDateString()}</TableCell>
                 <TableCell>
-                  <Badge variant={user.role === "ADMIN" ? "default" : user.role === "APPROVER" ? "outline" : "secondary"} className={user.role === "APPROVER" ? "border-purple-500 text-purple-700 bg-purple-50 font-bold" : ""}>
+                  <Badge variant={user.role === "ADMIN" ? "default" : user.role === "APPROVER" ? "outline" : "secondary"} className={user.role === "APPROVER" ? "border-purple-500 text-primary bg-muted font-bold" : ""}>
                     {user.role}
                   </Badge>
                 </TableCell>

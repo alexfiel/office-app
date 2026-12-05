@@ -1,6 +1,4 @@
-import { AppSidebar } from "@/components/app-sidebar"
-import { SiteHeader } from "@/components/site-header"
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
+import { PageShell } from "@/components/page-shell"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { SearchProperty } from "@/components/newTransfertax/SearchProperty"
@@ -23,25 +21,14 @@ export default async function SearchPropertyPage() {
     };
 
     return (
-        <SidebarProvider
-            style={
-                {
-                    "--sidebar-width": "calc(var(--spacing) * 72)",
-                    "--header-height": "calc(var(--spacing) * 12)",
-                } as React.CSSProperties
-            }
-        >
-            <AppSidebar variant="inset" user={user} />
-            <SidebarInset>
-                <SiteHeader />
-                <div className="flex flex-1 flex-col p-6 lg:p-10 relative bg-gray-50/30">
+        <PageShell user={user}>
+                <div className="flex flex-1 flex-col">
                     <div className="mb-6">
-                        <h1 className="text-3xl font-bold tracking-tight text-gray-900">Search Property</h1>
+                        <h1 className="text-2xl font-semibold tracking-tight">Search Property</h1>
                         <p className="text-muted-foreground mt-2 text-base">Locate the specific property subject to the transfer tax assessment.</p>
                     </div>
                     <SearchProperty />
                 </div>
-            </SidebarInset>
-        </SidebarProvider>
+            </PageShell>
     )
 }

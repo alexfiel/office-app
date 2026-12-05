@@ -1,9 +1,7 @@
+import { PageShell } from "@/components/page-shell"
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { AppSidebar } from "@/components/app-sidebar"
-import { SiteHeader } from "@/components/site-header"
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import EditTransferTaxView from "@/components/transfertax/EditTransferTaxView";
 
 export default async function EditTransferTaxPage({ params }: { params: Promise<{ id: string }> }) {
@@ -52,20 +50,11 @@ export default async function EditTransferTaxPage({ params }: { params: Promise<
     };
 
     return (
-        <SidebarProvider
-            style={{
-                "--sidebar-width": "calc(var(--spacing) * 72)",
-                "--header-height": "calc(var(--spacing) * 12)",
-            } as React.CSSProperties}
-        >
-            <AppSidebar variant="inset" user={user} />
-            <SidebarInset>
-                <SiteHeader />
-                <div className="flex flex-1 flex-col p-6 lg:p-10 relative">
+        <PageShell user={user}>
+                <div className="flex flex-1 flex-col">
                     {/* We use JSON.parse(JSON.stringify) to pass data cleanly back to the Client Component */}
                     <EditTransferTaxView initialData={JSON.parse(JSON.stringify(data))} />
                 </div>
-            </SidebarInset>
-        </SidebarProvider>
+            </PageShell>
     )
 }

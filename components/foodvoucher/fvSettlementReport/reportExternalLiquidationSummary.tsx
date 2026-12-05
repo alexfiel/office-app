@@ -3,6 +3,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { ReportSettlementHeader } from './reportSettlementHeader';
 import { ReportSettlementFooter } from './reportSettlementFooter';
+import { fetchActiveApprover } from "@/hooks/use-active-approver";
 
 interface ReportExternalLiquidationSummaryProps {
     liquidations: any[];
@@ -14,7 +15,8 @@ interface ReportExternalLiquidationSummaryProps {
 export function ReportExternalLiquidationSummary({ liquidations, userName, startDate, endDate }: ReportExternalLiquidationSummaryProps) {
     const totalAmount = liquidations.reduce((sum, l) => sum + l.totalAmount, 0);
 
-    const downloadAsPDF = () => {
+    const downloadAsPDF = async () => {
+        const approver = await fetchActiveApprover();
         const pdf = new jsPDF({
             orientation: 'p',
             unit: 'mm',
@@ -136,7 +138,7 @@ export function ReportExternalLiquidationSummary({ liquidations, userName, start
 
         pdf.setFont("helvetica", "bold");
         pdf.text(userName.toUpperCase(), 25, finalY + 12);
-        pdf.text("HUBERT M. INAS, CPA, BCLTE", 135, finalY + 12);
+        pdf.text(approver.name.toUpperCase(), 135, finalY + 12);
 
         pdf.setLineWidth(0.2);
         pdf.line(20, finalY + 13, 80, finalY + 13);
@@ -145,7 +147,7 @@ export function ReportExternalLiquidationSummary({ liquidations, userName, start
         pdf.setFont("helvetica", "normal");
         pdf.setFontSize(8);
         pdf.text("Authorized Personnel / Staff", 50, finalY + 17, { align: "center" });
-        pdf.text("City Treasurer", 160, finalY + 17, { align: "center" });
+        pdf.text(approver.designation, 160, finalY + 17, { align: "center" });
 
         pdf.save(`Liquidation_Summary_${new Date().toISOString().split('T')[0]}.pdf`);
     };

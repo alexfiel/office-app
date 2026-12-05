@@ -59,13 +59,13 @@ export function PropertyCartStep({ cart, onRemove, onBack, onNext, onTriggerEjsT
                                 const isShareComplete = totalAssignedShare >= 0.999; // Handle float floating point
 
                                 return (
-                                    <div key={item.id} className="border rounded-xl bg-white shadow-sm overflow-hidden border-slate-200">
-                                        <div className="p-5 flex justify-between items-start bg-slate-50/50">
+                                    <div key={item.id} className="border rounded-xl bg-card overflow-hidden border-border">
+                                        <div className="p-5 flex justify-between items-start bg-muted/50">
                                             <div className="flex-1">
-                                                <p className="font-bold text-sm uppercase tracking-tight text-slate-900">{item.taxdecnumber} | LOT {item.lotNumber}</p>
+                                                <p className="font-bold text-sm uppercase tracking-tight text-foreground">{item.taxdecnumber} | LOT {item.lotNumber}</p>
                                                 <p className="text-[10px] text-muted-foreground uppercase mt-1">LATEST OWNER: {item.owner}</p>
                                                 <div className="flex gap-4 mt-2">
-                                                    <p className="text-[11px] font-mono bg-slate-100 px-2 py-0.5 rounded border border-slate-200">MV: P {Number(item.marketValue).toLocaleString()}</p>
+                                                    <p className="text-[11px] font-mono bg-muted/50 px-2 py-0.5 rounded border border-border">MV: P {Number(item.marketValue).toLocaleString()}</p>
                                                     {isEJS && (
                                                         <p className={`text-[11px] font-bold px-2 py-0.5 rounded border ${isShareComplete ? 'bg-green-100 text-green-700 border-green-200' : 'bg-amber-100 text-amber-700 border-amber-200'}`}>
                                                             ASSIGNED: {(totalAssignedShare * 100).toFixed(0)}%
@@ -79,7 +79,7 @@ export function PropertyCartStep({ cart, onRemove, onBack, onNext, onTriggerEjsT
                                                         variant="secondary"
                                                         size="sm"
                                                         onClick={() => onTriggerEjsTransfer?.(item)}
-                                                        className="text-[10px] font-bold h-8 bg-blue-600 text-white hover:bg-blue-700 shadow-sm"
+                                                        className="text-[10px] font-bold h-8 bg-primary text-white hover:bg-primary/90"
                                                         disabled={isShareComplete}
                                                     >
                                                         + ESTATE TRANSFER
@@ -89,7 +89,7 @@ export function PropertyCartStep({ cart, onRemove, onBack, onNext, onTriggerEjsT
                                                     variant="ghost"
                                                     size="icon"
                                                     onClick={() => onRemove(item.id)}
-                                                    className="h-8 w-8 text-slate-400 hover:text-destructive transition-colors"
+                                                    className="h-8 w-8 text-muted-foreground hover:text-destructive transition-colors"
                                                 >
                                                     <Trash2 className="h-4 w-4" />
                                                 </Button>
@@ -98,17 +98,17 @@ export function PropertyCartStep({ cart, onRemove, onBack, onNext, onTriggerEjsT
 
                                         {/* CHAIN OF TRANSFERS VIEW */}
                                         {isEJS && propertyTransfers.length > 0 && (
-                                            <div className="bg-white border-t border-slate-100 p-4 space-y-3">
-                                                <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest pl-2 border-l-2 border-blue-400">Recorded Transfers</h4>
+                                            <div className="bg-card border-t border-border p-4 space-y-3">
+                                                <h4 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest pl-2 border-l-2 border-blue-400">Recorded Transfers</h4>
                                                 <div className="space-y-2">
                                                     {propertyTransfers.map((tx, idx) => (
-                                                        <div key={idx} className="flex justify-between items-center text-xs p-3 rounded-lg border border-slate-100 bg-blue-50/30 group">
+                                                        <div key={idx} className="flex justify-between items-center text-xs p-3 rounded-lg border border-border bg-muted group">
                                                             <div>
-                                                                <p className="font-bold text-slate-800">{tx.deceasedOwner} → {tx.heirs}</p>
-                                                                <p className="text-[10px] text-slate-500 uppercase">Share: {tx.shareString || tx.share}</p>
+                                                                <p className="font-bold text-foreground">{tx.deceasedOwner} → {tx.heirs}</p>
+                                                                <p className="text-[10px] text-muted-foreground uppercase">Share: {tx.shareString || tx.share}</p>
                                                             </div>
                                                             <div className="text-right">
-                                                                <p className="font-mono font-bold text-slate-900">P {tx.basicTaxDue.toLocaleString()}</p>
+                                                                <p className="font-mono font-bold text-foreground">P {tx.basicTaxDue.toLocaleString()}</p>
                                                             </div>
                                                         </div>
                                                     ))}
@@ -127,14 +127,14 @@ export function PropertyCartStep({ cart, onRemove, onBack, onNext, onTriggerEjsT
                                     <ShoppingCart className="h-5 w-5 text-primary" />
                                 </div>
                                 <div>
-                                    <p className="text-[10px] font-black uppercase tracking-tighter text-muted-foreground">Aggregate Count</p>
+                                    <p className="text-[10px] font-semibold uppercase tracking-tighter text-muted-foreground">Aggregate Count</p>
                                     <p className="text-sm font-bold">{cart.length} PROPERTY/IES</p>
                                 </div>
                             </div>
 
                             <div className="text-center md:text-right">
-                                <p className="text-[10px] font-black uppercase tracking-tighter text-primary">Total Market Value (PHP)</p>
-                                <p className="text-3xl font-mono font-black text-primary">
+                                <p className="text-[10px] font-semibold uppercase tracking-tighter text-primary">Total Market Value (PHP)</p>
+                                <p className="text-3xl font-mono font-semibold text-primary">
                                     {isEJS ? "N/A" : totalMarketValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                 </p>
                             </div>
@@ -161,7 +161,7 @@ export function PropertyCartStep({ cart, onRemove, onBack, onNext, onTriggerEjsT
                 <Button
                     onClick={onNext}
                     disabled={isEmpty}
-                    className={`min-w-[200px] font-bold shadow-lg ${isEJS ? 'bg-green-600 hover:bg-green-700' : ''}`}
+                    className={`min-w-[200px] font-bold ${isEJS ? 'bg-green-600 hover:bg-green-700' : ''}`}
                 >
                     {isEJS ? 'NEXT: REVIEW SUMMARY →' : 'NEXT: ASSIGN PARTIES →'}
                 </Button>

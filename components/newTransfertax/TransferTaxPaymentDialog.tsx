@@ -77,7 +77,7 @@ export function TransferTaxPaymentDialog({
                         Capture Payment
                     </DialogTitle>
                     <DialogDescription>
-                        Enter payment details for Control No. <span className="font-bold text-gray-900">{tax?.t_controlNumber}</span>. If the payment date exceeds the validity date, penalties will be recomputed automatically.
+                        Enter payment details for Control No. <span className="font-bold text-foreground">{tax?.t_controlNumber}</span>. If the payment date exceeds the validity date, penalties will be recomputed automatically.
                     </DialogDescription>
                 </DialogHeader>
 

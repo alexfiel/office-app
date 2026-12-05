@@ -51,11 +51,11 @@ export default function UploadForm({ onUploadSuccess }: UploadFormProps) {
     }
 
     return (
-        <div className="flex flex-col gap-6 max-w-md border p-4 rounded-lg bg-gray-50/50">
+        <div className="flex flex-col gap-6 max-w-md border p-4 rounded-lg bg-muted/50">
             {/* Use the clientAction function here */}
             <form action={clientAction} className="flex flex-col gap-4">
                 <label className="flex flex-col gap-2">
-                    <span className="text-sm font-semibold text-gray-700">Notarial Document PDF</span>
+                    <span className="text-sm font-semibold text-muted-foreground">Notarial Document PDF</span>
                     <input
                         type="file"
                         name="file" // Ensure your server action looks for 'file'
@@ -63,13 +63,13 @@ export default function UploadForm({ onUploadSuccess }: UploadFormProps) {
                         ref={fileInputRef}
                         onChange={handleFileChange}
                         required
-                        className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                        className="block w-full text-sm text-muted-foreground file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-muted file:text-primary hover:file:bg-muted"
                     />
                 </label>
                 <button
                     type="submit"
                     disabled={isPending}
-                    className="bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 disabled:bg-gray-400 transition-colors text-sm font-medium"
+                    className="bg-primary text-white py-2 px-4 rounded-md hover:bg-primary/90 disabled:bg-gray-400 transition-colors text-sm font-medium"
                 >
                     {isPending ? "Uploading to Cloud..." : "Upload & Attach PDF"}
                 </button>
@@ -77,11 +77,11 @@ export default function UploadForm({ onUploadSuccess }: UploadFormProps) {
 
             {previewUrl && (
                 <div className="relative group mt-2 flex flex-col items-center">
-                    <p className="text-xs font-medium text-gray-600 mb-2">
+                    <p className="text-xs font-medium text-muted-foreground mb-2">
                         {uploadSuccess ? "✅ Attached to Transaction" : "File Preview:"}
                     </p>
 
-                    <div className="relative border rounded shadow-sm overflow-hidden w-[120px]">
+                    <div className="relative border rounded overflow-hidden w-[120px]">
                         {/* error handling for pdf loading */}
                         <Document
                             file={previewUrl}

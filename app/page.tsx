@@ -1,257 +1,236 @@
-import { AppSidebar } from "@/components/app-sidebar"
-import { ChartAreaInteractive, ChartBarCollections } from "@/components/dashboard-charts-wrapper"
+import { PageShell } from "@/components/page-shell"
+import { CollectionsTrend } from "@/components/dashboard/collections-trend"
+import { FundBars, type FundShare } from "@/components/dashboard/fund-bars"
+import { KpiStrip, Panel } from "@/components/dashboard/kpi-strip"
+import { RecentTransferTaxTable, type RecentTransferTax } from "@/components/dashboard/recent-transfer-tax"
+import { TransferStatusChart } from "@/components/dashboard/transfer-status-chart"
+import { TransferTaxByUser } from "@/components/dashboard/transfer-tax-by-user"
+import type { ComputedRow } from "@/lib/transfer-tax-by-user"
 
-import { DataTable } from "@/components/data-table"
-import { SectionCards } from "@/components/section-cards"
-import { SiteHeader } from "@/components/site-header"
-import {
-  SidebarInset,
-  SidebarProvider,
-} from "@/components/ui/sidebar"
-
-import { prisma } from "@/lib/prisma"
-import { auth } from "@/auth"
+import Link from "next/link"
 import { redirect } from "next/navigation"
+import { auth } from "@/auth"
+import { prisma } from "@/lib/prisma"
+import { comparableYoy, monthlyTotals, statusByMonth } from "@/lib/dashboard-stats"
+import { formatPesoCompact } from "@/lib/format"
+
+const TZ = "Asia/Manila"
+
+function manilaNow() {
+  // Wall-clock time in Manila, as a local Date, so month/day math matches the office calendar.
+  return new Date(new Date().toLocaleString("en-US", { timeZone: TZ }))
+}
+
+function greeting(hour: number) {
+  if (hour < 12) return "Good morning"
+  if (hour < 18) return "Good afternoon"
+  return "Good evening"
+}
+
+const bucket = (status: string, payment: string): RecentTransferTax["status"] => {
+  if (`${status} ${payment}`.toLowerCase().includes("void")) return "voided"
+  return payment.toLowerCase() === "paid" ? "paid" : "unpaid"
+}
 
 export default async function Home() {
-  const session = await auth();
-  if (!session?.user) {
-    redirect("/login");
-  }
+  const session = await auth()
+  if (!session?.user) redirect("/login")
 
   const user = {
     name: session.user.name || "User",
     email: session.user.email || "",
     avatar: "",
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     role: (session.user as any).role || "USER",
-  };
+  }
 
-  const currentYear = new Date().getFullYear();
-  const previousYear = currentYear - 1;
-  const startOfYear = new Date(currentYear, 0, 1, 0, 0, 0, 0);
-  const endOfYear = new Date(currentYear, 11, 31, 23, 59, 59, 999);
-  const startOfPrevYear = new Date(previousYear, 0, 1, 0, 0, 0, 0);
-  const endOfPrevYear = new Date(previousYear, 11, 31, 23, 59, 59, 999);
+  const now = manilaNow()
+  const year = now.getFullYear()
+  const startOfYear = new Date(year, 0, 1)
+  const startOfNextYear = new Date(year + 1, 0, 1)
+  const startOfPrevYear = new Date(year - 1, 0, 1)
 
-  const [dailyCollections, prevYearCollections, transferTaxes] = await Promise.all([
+  const [dailyCollections, prevYearCollections, transferTaxThisYear, recent, computedByUser] = await Promise.all([
     prisma.dailyConsolidatedCollection.findMany({
-      where: {
-        date: {
-          gte: startOfYear,
-          lte: endOfYear,
-        },
-      },
-      include: {
-        user: {
-          select: {
-            name: true,
-          },
-        },
+      where: { date: { gte: startOfYear, lt: startOfNextYear } },
+      select: {
+        date: true,
+        totalAmount: true,
         collections: {
-          include: {
+          select: {
             collectionItems: {
-              include: {
-                collectionCategory: {
-                  include: {
-                    fundType: true,
-                  },
-                },
-              },
+              select: { amount: true, collectionCategory: { select: { fundType: { select: { code: true, name: true } } } } },
             },
           },
         },
       },
-      orderBy: {
-        date: 'desc',
-      },
     }),
     prisma.dailyConsolidatedCollection.findMany({
-      where: {
-        date: {
-          gte: startOfPrevYear,
-          lte: endOfPrevYear,
-        },
-      },
+      where: { date: { gte: startOfPrevYear, lt: startOfYear } },
+      select: { date: true, totalAmount: true },
+    }),
+    prisma.newTransferTax.findMany({
+      where: { t_DateCompute: { gte: startOfYear, lt: startOfNextYear } },
+      select: { t_DateCompute: true, t_status: true, t_paymentStatus: true, t_TotalAmountDue: true },
+    }),
+    prisma.newTransferTax.findMany({
+      take: 5,
+      orderBy: { t_DateCompute: "desc" },
       select: {
-        date: true,
-        totalAmount: true,
-      },
-      orderBy: {
-        date: 'asc',
+        id: true,
+        t_controlNumber: true,
+        t_NotarialId: true,
+        t_status: true,
+        t_paymentStatus: true,
+        t_TotalAmountDue: true,
+        t_transfertaxdetails: { select: { nt_transferee: true, nt_transactiontype: true } },
       },
     }),
     prisma.newTransferTax.findMany({
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            designation: true,
-          },
-        },
-        notarialDocument: true,
-        t_transfertaxdetails: {
-          include: {
-            realProperty: true,
-          },
-        },
-      },
-      orderBy: {
-        t_DateCompute: 'desc',
+      where: { t_DateCompute: { gte: new Date(year - 2, 0, 1), lt: startOfNextYear } },
+      select: {
+        t_DateCompute: true,
+        t_status: true,
+        t_paymentStatus: true,
+        t_TotalAmountDue: true,
+        user: { select: { name: true, email: true } },
       },
     }),
-  ]);
+  ])
 
-  // Calculate high-level stats and Fund Type collections for SectionCards
-  const totalRevenue = dailyCollections.reduce((sum, tx) => sum + Number(tx.totalAmount || 0), 0);
+  // Collections
+  const current = monthlyTotals(dailyCollections)
+  const previous = monthlyTotals(prevYearCollections)
+  const month = now.getMonth()
+  const daysInMonth = new Date(year, month + 1, 0).getDate()
+  const totalYtd = current.reduce((s, v) => s + v, 0)
+  const yoy = comparableYoy(current, previous, month, now.getDate() / daysInMonth)
 
-  const fundMap: Record<string, { id?: string; name: string; code: string; amount: number; count: number }> = {};
+  const fundMap = new Map<string, FundShare>()
+  for (const daily of dailyCollections) {
+    for (const col of daily.collections ?? []) {
+      for (const item of col.collectionItems ?? []) {
+        const ft = item.collectionCategory?.fundType
+        const code = ft?.code || "OTHER"
+        const entry = fundMap.get(code) ?? { code, name: ft?.name || "Other", amount: 0 }
+        entry.amount += Number(item.amount || 0)
+        fundMap.set(code, entry)
+      }
+    }
+  }
+  const funds = [...fundMap.values()].filter((f) => f.amount > 0).sort((a, b) => b.amount - a.amount)
 
-  dailyCollections.forEach(daily => {
-    daily.collections?.forEach(col => {
-      col.collectionItems?.forEach(item => {
-        const ft = item.collectionCategory?.fundType;
-        const code = ft?.code || "OTHER";
-        const name = ft?.name || "OTHER FUND";
-        const amt = Number(item.amount || 0);
+  // Transfer tax
+  const statusRows = statusByMonth(
+    transferTaxThisYear.map((t) => ({
+      dateComputed: t.t_DateCompute.toISOString(),
+      status: t.t_status,
+      paymentStatus: t.t_paymentStatus,
+    })),
+    year,
+    now,
+  )
+  const unpaid = transferTaxThisYear.filter((t) => bucket(t.t_status, t.t_paymentStatus) === "unpaid")
+  const unpaidAmount = unpaid.reduce((s, t) => s + Number(t.t_TotalAmountDue || 0), 0)
 
-        if (!fundMap[code]) {
-          fundMap[code] = {
-            id: ft?.id,
-            name,
-            code,
-            amount: 0,
-            count: 0,
-          };
-        }
-        fundMap[code].amount += amt;
-        fundMap[code].count += 1;
-      });
-    });
-  });
-
-  const fundTypes = Object.values(fundMap)
-    .sort((a, b) => b.amount - a.amount)
-    .map(fund => ({
-      ...fund,
-      percentage: totalRevenue > 0 ? (fund.amount / totalRevenue) * 100 : 0,
-    }));
-
-  const stats = {
-    currentYear,
-    totalRevenue,
-    fundTypes,
-    totalTransactions: dailyCollections.length,
-    activeAssessors: new Set(dailyCollections.map(tx => tx.userId)).size,
-    growthRate: 12.5,
-  };
-
-  // Format Transfer Tax records for DataTable
-  const transferTaxData = transferTaxes.map((tx, index) => {
-    const detail0 = tx.t_transfertaxdetails?.[0];
-    const transferees = Array.from(
-      new Set(
-        (tx.t_transfertaxdetails || [])
-          .map((d) => d.nt_transferee?.trim())
-          .filter(Boolean)
-      )
-    );
-    const transferors = Array.from(
-      new Set(
-        (tx.t_transfertaxdetails || [])
-          .map((d) => d.nt_transferror?.trim())
-          .filter(Boolean)
-      )
-    );
-    const transferee =
-      transferees.length > 1
-        ? `${transferees[0]} (+${transferees.length - 1} more)`
-        : transferees[0] || detail0?.nt_transferee || "N/A";
-    const transferor =
-      transferors.length > 1
-        ? `${transferors[0]} (+${transferors.length - 1} more)`
-        : transferors[0] || detail0?.nt_transferror || "N/A";
-
+  const recentRows: RecentTransferTax[] = recent.map((t) => {
+    const names = [...new Set(t.t_transfertaxdetails.map((d) => d.nt_transferee?.trim()).filter(Boolean))]
     return {
-      id: index + 1,
-      taxId: tx.id,
-      controlNo: tx.t_controlNumber,
-      transferee,
-      transferor,
-      allTransferees: transferees,
-      allTransferors: transferors,
-      transactionType: detail0?.nt_transactiontype || "Transfer Tax",
-      notarialDoc: tx.notarialDocument?.documentName || "Notarial Document",
-      notarialDocNumber: tx.notarialDocument?.documentNumber || "N/A",
-      notarialDocUrl: tx.notarialDocument?.document_url || null,
-      notarizedBy: tx.notarialDocument?.notarizedBy || null,
-      notarialId: tx.t_NotarialId,
-      dateComputed: tx.t_DateCompute ? tx.t_DateCompute.toISOString() : new Date().toISOString(),
-      validityDate: tx.t_validity ? tx.t_validity.toISOString() : null,
-      daysElapsed: tx.t_daysElapsed || 0,
-      status: (tx.t_status || "pending").toLowerCase(),
-      paymentStatus: (tx.t_paymentStatus || "unpaid").toLowerCase(),
-      amountDue: Number(tx.t_TotalAmountDue || 0),
-      marketValue: Number(tx.t_TotalMarketValue || 0),
-      taxBase: Number(tx.t_TaxBase || 0),
-      surcharge: Number(tx.t_TotalSurcharge || 0),
-      interest: Number(tx.t_TotalInterest || 0),
-      assessor: tx.user?.name || "Assessor",
-      assessorEmail: tx.user?.email || "",
-      assessorDesignation: tx.user?.designation || "Assessor",
-      propertiesCount: tx.t_transfertaxdetails?.length || 0,
-      details: (tx.t_transfertaxdetails || []).map((d) => ({
-        id: d.id,
-        transferee: d.nt_transferee,
-        transferor: d.nt_transferror,
-        transactionType: d.nt_transactiontype,
-        taxDecNo: d.nt_taxdecnumber,
-        lotNo: d.nt_lotnumber,
-        area: Number(d.nt_area || 0),
-        marketValue: Number(d.nt_marketvalue || 0),
-        considerationValue: Number(d.nt_considerationvalue || 0),
-        taxBase: Number(d.nt_taxbase || 0),
-        transferTaxDue: Number(d.nt_transfertaxDue || 0),
-        surcharge: Number(d.nt_surcharge || 0),
-        interest: Number(d.nt_interest || 0),
-        totalDue: Number(d.nt_totalTransferTaxDue || 0),
-      })),
-    };
-  });
+      id: t.id,
+      controlNo: t.t_controlNumber,
+      transferee: names.length > 1 ? `${names[0]} (+${names.length - 1})` : names[0] || "—",
+      type: t.t_transfertaxdetails[0]?.nt_transactiontype || "—",
+      status: bucket(t.t_status, t.t_paymentStatus),
+      amountDue: Number(t.t_TotalAmountDue || 0),
+      href: t.t_NotarialId ? `/newTransferTax/summary/${t.t_NotarialId}` : null,
+    }
+  })
+
+  const byUserRows: ComputedRow[] = computedByUser.map((t) => ({
+    date: t.t_DateCompute.toISOString(),
+    user: t.user?.name || t.user?.email || "Unknown user",
+    status: bucket(t.t_status, t.t_paymentStatus),
+    amount: Number(t.t_TotalAmountDue || 0),
+  }))
+
+  const firstName = user.name.split(/\s+/)[0]
 
   return (
-    <SidebarProvider
-      style={
-        {
-          "--sidebar-width": "calc(var(--spacing) * 72)",
-          "--header-height": "calc(var(--spacing) * 12)",
-        } as React.CSSProperties
-      }
-    >
-      <AppSidebar variant="inset" user={user} />
-      <SidebarInset>
-        <SiteHeader />
-        <div className="flex flex-1 flex-col">
-          <div className="@container/main flex flex-1 flex-col gap-2">
-            <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
-              <SectionCards stats={stats} />
-              <div className="px-4 lg:px-6 grid grid-cols-1 lg:grid-cols-3 gap-4">
-                <div className="lg:col-span-2">
-                  <ChartAreaInteractive
-                    records={JSON.parse(JSON.stringify(dailyCollections))}
-                    previousYearRecords={JSON.parse(JSON.stringify(prevYearCollections))}
-                  />
-                </div>
-                <div className="lg:col-span-1">
-                  <ChartBarCollections records={JSON.parse(JSON.stringify(dailyCollections))} />
-                </div>
-              </div>
-              <DataTable data={transferTaxData} />
-            </div>
+    <PageShell user={user} className="gap-6">
+          <div>
+            <h2 className="text-2xl font-semibold tracking-tight">
+              {greeting(now.getHours())}, {firstName}
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">Office of the City Treasurer · CY {year}</p>
           </div>
-        </div>
-      </SidebarInset>
-    </SidebarProvider>
+
+          <KpiStrip
+            items={[
+              {
+                label: "Total collections",
+                value: formatPesoCompact(totalYtd),
+                note:
+                  yoy === null ? (
+                    `Not enough ${year - 1} data to compare`
+                  ) : (
+                    <>
+                      <span className={yoy >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}>
+                        {yoy >= 0 ? "▲" : "▼"} {Math.abs(yoy).toFixed(1)}%
+                      </span>{" "}
+                      vs same date {year - 1}
+                    </>
+                  ),
+              },
+              {
+                label: "This month",
+                value: formatPesoCompact(current[month]),
+                note: now.toLocaleString("en-US", { month: "long" }),
+              },
+              {
+                label: "Transfer tax computed",
+                value: transferTaxThisYear.length.toLocaleString("en-US"),
+                note: `${unpaid.length.toLocaleString("en-US")} unpaid`,
+              },
+              {
+                label: "Unpaid transfer tax",
+                value: formatPesoCompact(unpaidAmount),
+                note: "Amount due, not yet paid",
+              },
+            ]}
+          />
+
+          <div className="grid gap-6 xl:grid-cols-3">
+            <Panel
+              className="xl:col-span-2"
+              title="Collections"
+              description={`${year} compared with ${year - 1}`}
+            >
+              <CollectionsTrend current={current} previous={previous} year={year} lastMonth={month} />
+            </Panel>
+            <Panel title="By fund" description={`Share of CY ${year} collections`}>
+              <FundBars funds={funds} />
+            </Panel>
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Panel title="Transfer tax by user" description="Computations per user, by month, quarter or year">
+              <TransferTaxByUser rows={byUserRows} />
+            </Panel>
+            <Panel title="Transfer tax status" description="Computations, last 6 months">
+              <TransferStatusChart data={statusRows} />
+            </Panel>
+          </div>
+
+          <Panel
+            title="Recent transfer tax"
+            action={
+              <Link href="/viewTransferTaxList" className="text-[13px] text-primary hover:underline">
+                View all →
+              </Link>
+            }
+          >
+            <RecentTransferTaxTable rows={recentRows} />
+          </Panel>
+        </PageShell>
   )
 }

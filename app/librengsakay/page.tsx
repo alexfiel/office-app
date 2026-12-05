@@ -1,9 +1,7 @@
+import { PageShell } from "@/components/page-shell"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
-import { AppSidebar } from "@/components/app-sidebar"
-import { SiteHeader } from "@/components/site-header"
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 
 // Import your components
 import DashboardView from "@/components/librengsakay/dashboardView"
@@ -75,13 +73,10 @@ export default async function LibrengSakay() {
     };
 
     return (
-        <SidebarProvider>
-            <AppSidebar variant="inset" user={session.user} />
-            <SidebarInset>
-                <SiteHeader />
-                <div className="flex flex-1 flex-col p-6 space-y-6">
+        <PageShell user={session.user}>
+                <div className="flex flex-1 flex-col space-y-6">
                     <div>
-                        <h1 className="text-3xl font-bold tracking-tight">Libreng Sakay</h1>
+                        <h1 className="text-2xl font-semibold tracking-tight">Libreng Sakay</h1>
                         <p className="text-muted-foreground">City Public Transport Monitoring System</p>
                     </div>
 
@@ -120,7 +115,7 @@ export default async function LibrengSakay() {
 
                         {/* TAB 2: UPLOAD */}
                         <TabsContent value="upload" className="mt-4">
-                            <div className="border rounded-xl p-6 bg-white shadow-sm">
+                            <div className="border rounded-xl p-6 bg-card">
                                 <h2 className="text-lg font-semibold mb-4">Batch Upload Trip Logs</h2>
                                 <TripUpload userId={user.id} routes={routes} />
                             </div>
@@ -128,27 +123,27 @@ export default async function LibrengSakay() {
 
                         {/* TAB 3: MASTER LOGS */}
                         <TabsContent value="logs" className="mt-4">
-                            <div className="border rounded-xl p-6 bg-white shadow-sm">
+                            <div className="border rounded-xl p-6 bg-card">
                                 <h2 className="text-lg font-semibold mb-4">All Trip Logs</h2>
-                                <p className="text-sm text-gray-500 mb-6">Master list of all uploaded trips and their current liquidation status.</p>
+                                <p className="text-sm text-muted-foreground mb-6">Master list of all uploaded trips and their current liquidation status.</p>
                                 <TripViewList routes={routes} />
                             </div>
                         </TabsContent>
 
                         {/* TAB 4: SEARCH */}
                         <TabsContent value="search" className="mt-4">
-                            <div className="border rounded-xl p-6 bg-white shadow-sm">
+                            <div className="border rounded-xl p-6 bg-card">
                                 <h2 className="text-lg font-semibold mb-4">Search Trips</h2>
-                                <p className="text-sm text-gray-500 mb-6">Search for trips by driver, plate number, route, or liquidation status.</p>
+                                <p className="text-sm text-muted-foreground mb-6">Search for trips by driver, plate number, route, or liquidation status.</p>
                                 <TripSearch routes={routes} userName={user.name} />
                             </div>
                         </TabsContent>
 
                         {/* TAB 5: LIQUIDATION */}
                         <TabsContent value="liquidate" className="mt-4">
-                            <div className="border rounded-xl p-6 bg-white shadow-sm">
+                            <div className="border rounded-xl p-6 bg-card">
                                 <h2 className="text-lg font-semibold mb-4">Liquidation Workspace</h2>
-                                <p className="text-sm text-gray-500 mb-6">Process paper logs and assign AR numbers.</p>
+                                <p className="text-sm text-muted-foreground mb-6">Process paper logs and assign AR numbers.</p>
                                 <LiquidationWorkspace
                                     routes={routes}
                                     userId={user.id}
@@ -159,15 +154,14 @@ export default async function LibrengSakay() {
 
                         {/* TAB 6: REPORTS */}
                         <TabsContent value="reports" className="mt-4">
-                            <div className="border rounded-xl p-6 bg-white shadow-sm">
+                            <div className="border rounded-xl p-6 bg-card">
                                 <h2 className="text-lg font-semibold mb-4">Liquidation Report</h2>
-                                <p className="text-sm text-gray-500 mb-6">View and export historical liquidation data.</p>
+                                <p className="text-sm text-muted-foreground mb-6">View and export historical liquidation data.</p>
                                 <LiquidationReport routes={routes} userName={user.name} />
                             </div>
                         </TabsContent>
                     </Tabs>
                 </div>
-            </SidebarInset>
-        </SidebarProvider>
+            </PageShell>
     )
 }

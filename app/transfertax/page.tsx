@@ -1,7 +1,5 @@
+import { PageShell } from "@/components/page-shell"
 
-import { AppSidebar } from "@/components/app-sidebar"
-import { SiteHeader } from "@/components/site-header"
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import TransferTaxView from '@/components/transfertax/TransferTaxView'
@@ -22,25 +20,14 @@ export default async function TransferTaxPage() {
     };
 
     return (
-        <SidebarProvider
-            style={
-                {
-                    "--sidebar-width": "calc(var(--spacing) * 72)",
-                    "--header-height": "calc(var(--spacing) * 12)",
-                } as React.CSSProperties
-            }
-        >
-            <AppSidebar variant="inset" user={user} />
-            <SidebarInset>
-                <SiteHeader />
-                <div className="flex flex-1 flex-col p-6 lg:p-10 relative">
+        <PageShell user={user}>
+                <div className="flex flex-1 flex-col">
                     <div className="mb-6">
-                        <h1 className="text-3xl font-bold tracking-tight">Transfer Tax</h1>
-                        <p className="text-muted-foreground mt-2">Compute the transfer tax for a real property.</p>
+                        <h1 className="text-2xl font-semibold tracking-tight">Transfer Tax</h1>
+                        <p className="mt-1 text-sm text-muted-foreground">Compute the transfer tax for a real property.</p>
                     </div>
                     <TransferTaxView />
                 </div>
-            </SidebarInset>
-        </SidebarProvider>
+            </PageShell>
     )
 }

@@ -72,7 +72,7 @@ export function PartiesStep({
 
                 {/* Live Computation Preview Box */}
                 <div className="mt-6 border-t pt-6">
-                    <h3 className="text-xs font-black uppercase tracking-tighter text-muted-foreground mb-4">Live Computation Preview</h3>
+                    <h3 className="text-xs font-semibold uppercase tracking-tighter text-muted-foreground mb-4">Live Computation Preview</h3>
                     <div className="bg-muted/30 rounded-lg p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-1">
                             <p className="text-[10px] font-bold text-muted-foreground uppercase">Computed Tax Base:</p>
@@ -80,7 +80,7 @@ export function PartiesStep({
                         </div>
                         <div className="space-y-1 md:text-right">
                             <p className="text-[10px] font-bold text-primary uppercase">Total Amount Due (Incl. Penalties):</p>
-                            <p className="text-2xl font-mono font-black text-primary">P {(totalDue || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+                            <p className="text-2xl font-mono font-semibold text-primary">P {(totalDue || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
                         </div>
                     </div>
                 </div>

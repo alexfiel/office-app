@@ -71,12 +71,12 @@ export default function ApiKeyManagement({
 
     return (
         <div className="space-y-6 max-w-5xl mx-auto">
-            <Card className="shadow-sm border-slate-200">
-                <CardHeader className="bg-slate-50 border-b">
+            <Card className=" border-border">
+                <CardHeader className="bg-muted/50 border-b">
                     <div className="flex items-center justify-between">
                         <div>
                             <CardTitle className="text-lg font-bold flex items-center gap-2">
-                                <Key className="w-5 h-5 text-slate-500" />
+                                <Key className="w-5 h-5 text-muted-foreground" />
                                 API Key Management
                             </CardTitle>
                             <CardDescription>
@@ -85,19 +85,19 @@ export default function ApiKeyManagement({
                                     : "View your active API keys for system integrations."}
                             </CardDescription>
                         </div>
-                        <ShieldCheck className="w-8 h-8 text-blue-500 opacity-20" />
+                        <ShieldCheck className="w-8 h-8 text-primary opacity-20" />
                     </div>
                 </CardHeader>
                 {role === 'ADMIN' ? (
                     <CardContent className="pt-6">
-                        <div className="flex gap-4 items-end bg-slate-50 p-4 rounded-xl border border-slate-100">
+                        <div className="flex gap-4 items-end bg-muted/50 p-4 rounded-xl border border-border">
                             <div className="flex-1 space-y-2">
-                                <Label className="text-xs font-bold uppercase tracking-wider text-slate-500">Key Name (e.g. POS System, Mobile App)</Label>
+                                <Label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Key Name (e.g. POS System, Mobile App)</Label>
                                 <Input 
                                     placeholder="Enter system name..." 
                                     value={newName}
                                     onChange={(e) => setNewName(e.target.value)}
-                                    className="bg-white"
+                                    className="bg-card"
                                 />
                             </div>
                             <Button 
@@ -112,7 +112,7 @@ export default function ApiKeyManagement({
                     </CardContent>
                 ) : (
                     <CardContent className="pt-6">
-                        <div className="bg-blue-50 border border-blue-100 p-4 rounded-xl text-sm text-blue-700 flex items-center gap-2">
+                        <div className="bg-muted border border-border p-4 rounded-xl text-sm text-primary flex items-center gap-2">
                             <ShieldCheck className="w-4 h-4" />
                             <span>Only administrators can generate new API keys. Contact your IT department for new integrations.</span>
                         </div>
@@ -120,14 +120,14 @@ export default function ApiKeyManagement({
                 )}
             </Card>
 
-            <Card className="shadow-sm border-slate-200">
+            <Card className=" border-border">
                 <CardHeader>
                     <CardTitle className="text-md font-bold">Active Keys</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <Table>
                         <TableHeader>
-                            <TableRow className="bg-slate-50">
+                            <TableRow className="bg-muted/50">
                                 <TableHead className="font-bold">Name</TableHead>
                                 <TableHead className="font-bold">API Key</TableHead>
                                 <TableHead className="font-bold">Created</TableHead>
@@ -137,37 +137,37 @@ export default function ApiKeyManagement({
                         <TableBody>
                             {keys.length === 0 ? (
                                 <TableRow>
-                                    <TableCell colSpan={4} className="text-center py-8 text-slate-400 italic">
+                                    <TableCell colSpan={4} className="text-center py-8 text-muted-foreground italic">
                                         No active API keys found.
                                     </TableCell>
                                 </TableRow>
                             ) : (
                                 keys.map((key) => (
-                                    <TableRow key={key.id} className="hover:bg-slate-50/50 transition-colors">
-                                        <TableCell className="font-bold text-slate-700">{key.name}</TableCell>
+                                    <TableRow key={key.id} className="hover:bg-muted/50 transition-colors">
+                                        <TableCell className="font-bold text-muted-foreground">{key.name}</TableCell>
                                         <TableCell>
                                             <div className="flex items-center gap-2">
-                                                <code className="bg-slate-100 px-2 py-1 rounded text-xs font-mono text-slate-600 border border-slate-200">
+                                                <code className="bg-muted/50 px-2 py-1 rounded text-xs font-mono text-muted-foreground border border-border">
                                                     {key.key.substring(0, 8)}...{key.key.substring(key.key.length - 4)}
                                                 </code>
                                                 <Button 
                                                     variant="ghost" 
                                                     size="icon" 
-                                                    className="h-7 w-7 text-slate-400 hover:text-blue-600"
+                                                    className="h-7 w-7 text-muted-foreground hover:text-primary"
                                                     onClick={() => copyToClipboard(key.key)}
                                                 >
                                                     {copiedKey === key.key ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
                                                 </Button>
                                             </div>
                                         </TableCell>
-                                        <TableCell className="text-xs text-slate-500">
+                                        <TableCell className="text-xs text-muted-foreground">
                                             {new Date(key.createdAt).toLocaleDateString()}
                                         </TableCell>
                                         <TableCell className="text-right">
                                             <Button 
                                                 variant="ghost" 
                                                 size="icon" 
-                                                className="h-8 w-8 text-slate-400 hover:text-red-600 hover:bg-red-50"
+                                                className="h-8 w-8 text-muted-foreground hover:text-red-600 hover:bg-red-50"
                                                 onClick={() => handleDelete(key.id)}
                                             >
                                                 <Trash2 className="w-4 h-4" />

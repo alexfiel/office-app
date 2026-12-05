@@ -20,27 +20,27 @@ export default function VendorClaimsList({ vendorClaims }: { vendorClaims: any[]
     return (
         <div className="space-y-4">
             <div className="flex items-center justify-between px-1">
-                <h2 className="text-sm font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
+                <h2 className="text-sm font-bold text-muted-foreground uppercase tracking-widest flex items-center gap-2">
                     <ExternalLink className="w-4 h-4" />
                     External API Submissions
                 </h2>
-                <Badge variant="outline" className="bg-slate-50 font-mono">
+                <Badge variant="outline" className="bg-muted/50 font-mono">
                     Total: {vendorClaims.length}
                 </Badge>
             </div>
 
             <div className="grid gap-3">
                 {vendorClaims.map((claim) => (
-                    <Card key={claim.id} className="shadow-sm border-slate-200 hover:border-blue-200 transition-colors">
+                    <Card key={claim.id} className=" border-border hover:border-border transition-colors">
                         <CardContent className="p-4">
                             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                                 <div className="flex items-start gap-3">
-                                    <div className="bg-blue-50 p-2 rounded-lg">
-                                        <Database className="w-5 h-5 text-blue-600" />
+                                    <div className="bg-muted p-2 rounded-lg">
+                                        <Database className="w-5 h-5 text-primary" />
                                     </div>
                                     <div>
-                                        <div className="font-bold text-slate-900 leading-tight">{claim.vendorName}</div>
-                                        <div className="text-xs text-slate-500 mt-1">
+                                        <div className="font-bold text-foreground leading-tight">{claim.vendorName}</div>
+                                        <div className="text-xs text-muted-foreground mt-1">
                                             {claim.market} • Stall #{claim.stallNo}
                                         </div>
                                     </div>
@@ -48,8 +48,8 @@ export default function VendorClaimsList({ vendorClaims }: { vendorClaims: any[]
 
                                 <div className="grid grid-cols-2 md:grid-cols-3 gap-6 flex-1 max-w-2xl">
                                     <div className="text-center md:text-left">
-                                        <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Control / AR No.</div>
-                                        <div className="text-sm font-mono font-bold text-slate-700">
+                                        <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Control / AR No.</div>
+                                        <div className="text-sm font-mono font-bold text-muted-foreground">
                                             {claim.claimControlNo}
                                             {claim.acknowledgement && (
                                                 <div className="text-[10px] text-emerald-600 font-bold mt-0.5">
@@ -60,16 +60,16 @@ export default function VendorClaimsList({ vendorClaims }: { vendorClaims: any[]
                                     </div>
 
                                     <div className="text-center md:text-left">
-                                        <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Recorded At</div>
-                                        <div className="text-sm font-medium text-slate-600 flex items-center gap-1.5 justify-center md:justify-start">
+                                        <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Recorded At</div>
+                                        <div className="text-sm font-medium text-muted-foreground flex items-center gap-1.5 justify-center md:justify-start">
                                             <Calendar className="w-3 h-3" />
                                             {new Date(claim.createdAt).toLocaleDateString()}
                                         </div>
                                     </div>
 
                                     <div className="text-center md:text-left hidden md:block">
-                                        <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">System User</div>
-                                        <div className="text-sm font-medium text-slate-600 flex items-center gap-1.5">
+                                        <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">System User</div>
+                                        <div className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
                                             <UserIcon className="w-3 h-3" />
                                             {claim.user?.name || 'API'}
                                         </div>
@@ -77,27 +77,27 @@ export default function VendorClaimsList({ vendorClaims }: { vendorClaims: any[]
                                 </div>
 
                                 <div className="text-right flex flex-col items-end border-t md:border-t-0 pt-3 md:pt-0">
-                                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Status</div>
+                                    <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Status</div>
                                     <Badge 
                                         variant={claim.status === 'PAID' ? "default" : "outline"} 
                                         className={claim.status === 'PAID' ? "bg-emerald-500 hover:bg-emerald-600 mb-2" : "text-amber-600 border-amber-200 bg-amber-50 mb-2"}
                                     >
                                         {claim.status}
                                     </Badge>
-                                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Claim Amount</div>
-                                    <div className="text-lg font-black text-slate-900">₱{claim.totalAmount.toLocaleString()}</div>
+                                    <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Claim Amount</div>
+                                    <div className="text-lg font-semibold text-foreground">₱{claim.totalAmount.toLocaleString()}</div>
                                 </div>
                             </div>
 
                             {claim.verifiedVoucherCodes && claim.verifiedVoucherCodes.length > 0 && (
-                                <div className="mt-4 pt-4 border-t border-slate-100">
-                                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 flex items-center gap-1">
+                                <div className="mt-4 pt-4 border-t border-border">
+                                    <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-2 flex items-center gap-1">
                                         <Ticket className="w-3 h-3" />
                                         Vouchers Claimed ({claim.verifiedVoucherCodes.length})
                                     </div>
                                     <div className="flex flex-wrap gap-1.5">
                                         {claim.verifiedVoucherCodes.map((code: string, idx: number) => (
-                                            <Badge key={idx} variant="secondary" className="font-mono text-[10px] bg-slate-100 text-slate-600 hover:bg-slate-200">
+                                            <Badge key={idx} variant="secondary" className="font-mono text-[10px] bg-muted/50 text-muted-foreground hover:bg-slate-200">
                                                 {code}
                                             </Badge>
                                         ))}

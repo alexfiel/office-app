@@ -93,8 +93,8 @@ export default function VoucherInventory({ vouchers: initialVouchers, userId }: 
     return (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="md:col-span-1">
-                <div className="border rounded-xl p-6 bg-white shadow-sm sticky top-24">
-                    <div className="flex items-center gap-2 mb-4 text-blue-600">
+                <div className="border rounded-xl p-6 bg-card sticky top-24">
+                    <div className="flex items-center gap-2 mb-4 text-primary">
                         <Plus className="w-5 h-5" />
                         <h2 className="text-lg font-bold">New Voucher Entry</h2>
                     </div>
@@ -125,13 +125,13 @@ export default function VoucherInventory({ vouchers: initialVouchers, userId }: 
                                 onChange={(e) => setForm({...form, date: e.target.value})}
                             />
                         </div>
-                        <Button className="w-full bg-blue-600 hover:bg-blue-700" disabled={isSubmitting}>
+                        <Button className="w-full" disabled={isSubmitting}>
                             {isSubmitting ? "Processing..." : "Add to Inventory"}
                         </Button>
                     </form>
 
                     <div className="mt-6 border-t pt-6">
-                        <div className="flex items-center gap-2 mb-4 text-blue-600">
+                        <div className="flex items-center gap-2 mb-4 text-primary">
                             <Upload className="w-5 h-5" />
                             <h2 className="text-sm font-bold uppercase tracking-wider">Bulk Upload CSV</h2>
                         </div>
@@ -150,14 +150,14 @@ export default function VoucherInventory({ vouchers: initialVouchers, userId }: 
                         >
                             {isSubmitting ? "Uploading..." : "Upload CSV File"}
                         </Button>
-                        <p className="text-[10px] text-slate-400 mt-2 text-center">Required columns: voucherCode, amount, date.</p>
+                        <p className="text-[10px] text-muted-foreground mt-2 text-center">Required columns: voucherCode, amount, date.</p>
                     </div>
                 </div>
             </div>
 
             <div className="md:col-span-2 space-y-4">
-                <div className="flex items-center gap-4 bg-white p-4 border rounded-xl shadow-sm">
-                    <Search className="w-5 h-5 text-slate-400" />
+                <div className="flex items-center gap-4 bg-card p-4 border rounded-xl">
+                    <Search className="w-5 h-5 text-muted-foreground" />
                     <Input 
                         placeholder="Search voucher code..." 
                         className="border-none shadow-none focus-visible:ring-0"
@@ -166,44 +166,44 @@ export default function VoucherInventory({ vouchers: initialVouchers, userId }: 
                     />
                 </div>
 
-                <div className="border rounded-xl bg-white shadow-sm overflow-hidden">
-                    <div className="p-4 border-b bg-slate-50 flex items-center justify-between">
+                <div className="border rounded-xl bg-card overflow-hidden">
+                    <div className="p-4 border-b bg-muted/50 flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                            <Ticket className="w-4 h-4 text-slate-500" />
-                            <span className="font-bold text-slate-700 uppercase tracking-wider text-xs">Voucher Inventory</span>
+                            <Ticket className="w-4 h-4 text-muted-foreground" />
+                            <span className="font-bold text-muted-foreground uppercase tracking-wider text-xs">Voucher Inventory</span>
                         </div>
-                        <span className="text-[10px] font-bold bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">
+                        <span className="text-[10px] font-bold bg-muted text-primary px-2 py-0.5 rounded-full">
                             {filteredVouchers.length} Total
                         </span>
                     </div>
                     <div className="overflow-x-auto max-h-[600px]">
                         <table className="w-full text-left text-sm">
                             <thead className="sticky top-0 z-10">
-                                <tr className="border-b bg-slate-50">
-                                    <th className="p-4 font-bold text-slate-500 text-[10px] uppercase tracking-widest">Code</th>
-                                    <th className="p-4 font-bold text-slate-500 text-[10px] uppercase tracking-widest text-right">Amount</th>
-                                    <th className="p-4 font-bold text-slate-500 text-[10px] uppercase tracking-widest text-center">Issued Date</th>
-                                    <th className="p-4 font-bold text-slate-500 text-[10px] uppercase tracking-widest text-right">Status</th>
+                                <tr className="border-b bg-muted/50">
+                                    <th className="p-4 font-bold text-muted-foreground text-[10px] uppercase tracking-widest">Code</th>
+                                    <th className="p-4 font-bold text-muted-foreground text-[10px] uppercase tracking-widest text-right">Amount</th>
+                                    <th className="p-4 font-bold text-muted-foreground text-[10px] uppercase tracking-widest text-center">Issued Date</th>
+                                    <th className="p-4 font-bold text-muted-foreground text-[10px] uppercase tracking-widest text-right">Status</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y">
                                 {filteredVouchers.map((v) => (
-                                    <tr key={v.id} className="hover:bg-slate-50/50 transition-colors">
-                                        <td className="p-4 font-bold text-slate-900 font-mono">{v.voucherCode}</td>
-                                        <td className="p-4 text-right font-black text-slate-800">₱{v.amount.toLocaleString()}</td>
-                                        <td className="p-4 text-center text-slate-600" suppressHydrationWarning>{new Date(v.date).toLocaleDateString()}</td>
+                                    <tr key={v.id} className="hover:bg-muted/50 transition-colors">
+                                        <td className="p-4 font-bold text-foreground font-mono">{v.voucherCode}</td>
+                                        <td className="p-4 text-right font-semibold text-foreground">₱{v.amount.toLocaleString()}</td>
+                                        <td className="p-4 text-center text-muted-foreground" suppressHydrationWarning>{new Date(v.date).toLocaleDateString()}</td>
                                         <td className="p-4 text-right">
                                             {v.vendorId ? (
                                                 <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded border border-emerald-100 uppercase">Redeemed</span>
                                             ) : (
-                                                <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded border border-blue-100 uppercase">Issued</span>
+                                                <span className="text-[10px] font-bold text-primary bg-muted px-2 py-1 rounded border border-border uppercase">Issued</span>
                                             )}
                                         </td>
                                     </tr>
                                 ))}
                                 {filteredVouchers.length === 0 && (
                                     <tr>
-                                        <td colSpan={4} className="p-12 text-center text-slate-400 italic">No vouchers found.</td>
+                                        <td colSpan={4} className="p-12 text-center text-muted-foreground italic">No vouchers found.</td>
                                     </tr>
                                 )}
                             </tbody>

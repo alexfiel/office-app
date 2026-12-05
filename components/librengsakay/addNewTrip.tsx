@@ -61,7 +61,7 @@ export default function AddNewTrip({ routes, onSuccess }: { routes: any[], onSuc
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTrigger asChild>
-                <button className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl transition-colors font-semibold text-sm shadow-sm">
+                <button className="flex items-center gap-2 text-white px-4 py-2 rounded-xl transition-colors font-semibold text-sm">
                     <PlusCircle className="w-4 h-4" />
                     <span>Add New Trip</span>
                 </button>
@@ -85,7 +85,7 @@ export default function AddNewTrip({ routes, onSuccess }: { routes: any[], onSuc
                     <div className="space-y-2">
                         <Label>Destination Route</Label>
                         <select
-                            className="w-full px-4 py-2 border rounded-md text-sm outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                            className="w-full px-4 py-2 border rounded-md text-sm outline-none focus:ring-2 focus:ring-blue-500 bg-card"
                             value={form.routeId}
                             onChange={(e) => setForm(prev => ({ ...prev, routeId: e.target.value }))}
                         >

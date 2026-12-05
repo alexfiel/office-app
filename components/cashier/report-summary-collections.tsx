@@ -16,6 +16,7 @@ import { Printer } from 'lucide-react';
 
 import QRCode from 'react-qr-code';
 import { toPng } from 'html-to-image';
+import type { Approver } from "@/lib/signatories";
 
 const loadBase64Image = async (url: string) => {
   const response = await fetch(url);
@@ -30,11 +31,13 @@ const loadBase64Image = async (url: string) => {
 interface ReportSummaryCollectionsProps {
   reports: any[];
   userName: string;
+  /** Active approver from Settings → Signatories */
+  approver: Approver;
   reportPeriod: string;
   filterType: string;
 }
 
-export function ReportSummaryCollections({ reports, userName, reportPeriod, filterType }: ReportSummaryCollectionsProps) {
+export function ReportSummaryCollections({ reports, userName, approver, reportPeriod, filterType }: ReportSummaryCollectionsProps) {
   const [isOpen, setIsOpen] = useState(false);
   const qrRef = useRef<HTMLDivElement>(null);
 
@@ -361,7 +364,7 @@ export function ReportSummaryCollections({ reports, userName, reportPeriod, filt
 
     pdf.setFont("helvetica", "bold");
     pdf.text(userName.toUpperCase(), 60, finalY + 12);
-    pdf.text("HUBERT M. INAS, CPA, BCLTE", 135, finalY + 12);
+    pdf.text(approver.name.toUpperCase(), 135, finalY + 12);
 
     pdf.setLineWidth(0.2);
     pdf.line(55, finalY + 13, 115, finalY + 13);
@@ -370,7 +373,7 @@ export function ReportSummaryCollections({ reports, userName, reportPeriod, filt
     pdf.setFont("helvetica", "normal");
     pdf.setFontSize(8);
     pdf.text("Authorized Personnel / Staff", 85, finalY + 17, { align: "center" });
-    pdf.text("City Treasurer", 160, finalY + 17, { align: "center" });
+    pdf.text(approver.designation, 160, finalY + 17, { align: "center" });
 
     pdf.save(`Summary_Report_${filterType}_${new Date().getTime()}.pdf`);
   };
@@ -380,7 +383,7 @@ export function ReportSummaryCollections({ reports, userName, reportPeriod, filt
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" className="gap-2">
           <Printer className="h-4 w-4" />
-          Print
+          Print summary
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-[90vw] xl:max-w-6xl max-h-[95vh] overflow-y-auto resize overflow-auto">
@@ -501,8 +504,8 @@ export function ReportSummaryCollections({ reports, userName, reportPeriod, filt
             </div>
             <div className="text-center">
               <p className="italic text-slate-500 text-left mb-6">Approved by:</p>
-              <p className="font-bold border-b border-black px-4">HUBERT M. INAS, CPA, BCLTE</p>
-              <p className="text-xs mt-1">City Treasurer</p>
+              <p className="font-bold border-b border-black px-4">{approver.name.toUpperCase()}</p>
+              <p className="text-xs mt-1">{approver.designation}</p>
             </div>
           </div>
         </div>

@@ -123,13 +123,13 @@ export default function RedemptionWorkspace({ vendors, userId }: { vendors: any[
                 <div className="flex flex-col gap-4">
                     <div className="flex items-center justify-between">
                         <h2 className="text-lg font-bold flex items-center gap-2">
-                            <Ticket className="w-5 h-5 text-blue-600" />
+                            <Ticket className="w-5 h-5 text-primary" />
                             Select Vouchers
                         </h2>
-                        <span className="text-xs font-medium text-slate-500">{availableVouchers.length} Available</span>
+                        <span className="text-xs font-medium text-muted-foreground">{availableVouchers.length} Available</span>
                     </div>
-                    <div className="flex items-center gap-2 bg-white p-3 border rounded-xl shadow-sm">
-                        <Search className="w-4 h-4 text-slate-400" />
+                    <div className="flex items-center gap-2 bg-card p-3 border rounded-xl">
+                        <Search className="w-4 h-4 text-muted-foreground" />
                         <Input 
                             placeholder="Search by code..." 
                             className="border-none shadow-none focus-visible:ring-0 text-sm h-8"
@@ -139,34 +139,34 @@ export default function RedemptionWorkspace({ vendors, userId }: { vendors: any[
                     </div>
                 </div>
 
-                <div className="border rounded-xl bg-white shadow-sm overflow-hidden h-[500px] flex flex-col">
-                    <div className="p-4 border-b bg-slate-50 text-[10px] font-bold uppercase tracking-widest text-slate-500 flex justify-between">
+                <div className="border rounded-xl bg-card overflow-hidden h-[500px] flex flex-col">
+                    <div className="p-4 border-b bg-muted/50 text-[10px] font-bold uppercase tracking-widest text-muted-foreground flex justify-between">
                         <span>Issued Vouchers</span>
                         <span>Amount</span>
                     </div>
                     <div className="flex-1 overflow-y-auto p-2 space-y-1">
                         {isLoadingVouchers ? (
-                            <div className="flex items-center justify-center h-full text-slate-400 text-sm">Loading inventory...</div>
+                            <div className="flex items-center justify-center h-full text-muted-foreground text-sm">Loading inventory...</div>
                         ) : filteredAvailable.map((v) => (
                             <button
                                 key={v.id}
                                 onClick={() => toggleVoucher(v)}
-                                className="w-full flex items-center justify-between p-3 rounded-lg hover:bg-blue-50 border border-transparent hover:border-blue-100 transition-all text-left group"
+                                className="w-full flex items-center justify-between p-3 rounded-lg hover:bg-muted border border-transparent hover:border-border transition-all text-left group"
                             >
                                 <div className="flex items-center gap-3">
-                                    <div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition-colors">
+                                    <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-colors">
                                         <Plus className="w-3 h-3" />
                                     </div>
                                     <div>
-                                        <div className="font-bold text-slate-900 font-mono text-sm">{v.voucherCode}</div>
-                                        <div className="text-[10px] text-slate-400 uppercase" suppressHydrationWarning>{new Date(v.date).toLocaleDateString()}</div>
+                                        <div className="font-bold text-foreground font-mono text-sm">{v.voucherCode}</div>
+                                        <div className="text-[10px] text-muted-foreground uppercase" suppressHydrationWarning>{new Date(v.date).toLocaleDateString()}</div>
                                     </div>
                                 </div>
-                                <div className="font-black text-slate-700">₱{v.amount.toLocaleString()}</div>
+                                <div className="font-semibold text-muted-foreground">₱{v.amount.toLocaleString()}</div>
                             </button>
                         ))}
                         {!isLoadingVouchers && filteredAvailable.length === 0 && (
-                            <div className="text-center py-12 text-slate-400 italic text-sm">No vouchers match your search or inventory is empty.</div>
+                            <div className="text-center py-12 text-muted-foreground italic text-sm">No vouchers match your search or inventory is empty.</div>
                         )}
                     </div>
                 </div>
@@ -179,7 +179,7 @@ export default function RedemptionWorkspace({ vendors, userId }: { vendors: any[
                     Create Redemption Claim
                 </h2>
                 
-                <div className="border rounded-xl p-6 bg-white shadow-sm space-y-6">
+                <div className="border rounded-xl p-6 bg-card space-y-6">
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
                             <Label>Redemption Code</Label>
@@ -187,7 +187,7 @@ export default function RedemptionWorkspace({ vendors, userId }: { vendors: any[
                                 value={form.redemptionCode} 
                                 onChange={(e) => setForm({...form, redemptionCode: e.target.value})}
                                 placeholder="Enter Redemption Code"
-                                className="bg-white font-mono text-emerald-700 font-bold border-emerald-200 focus-visible:ring-emerald-500" 
+                                className="bg-card font-mono text-emerald-700 font-bold border-emerald-200 focus-visible:ring-emerald-500" 
                             />
                         </div>
                         <div className="space-y-2">
@@ -212,10 +212,10 @@ export default function RedemptionWorkspace({ vendors, userId }: { vendors: any[
                                     if (form.vendorId) setForm({ ...form, vendorId: '' });
                                 }}
                                 onFocus={() => setIsVendorDropdownOpen(true)}
-                                className="w-full bg-white shadow-sm border-slate-200"
+                                className="w-full bg-card border-border"
                             />
                             {isVendorDropdownOpen && (
-                                <div className="absolute z-10 w-full mt-1 bg-white border border-slate-200 rounded-lg shadow-xl max-h-60 overflow-y-auto">
+                                <div className="absolute z-10 w-full mt-1 bg-card border border-border rounded-lg max-h-60 overflow-y-auto">
                                     {filteredVendors.length > 0 ? (
                                         filteredVendors.map((vendor: any) => (
                                             <div
@@ -223,12 +223,12 @@ export default function RedemptionWorkspace({ vendors, userId }: { vendors: any[
                                                 className={`px-4 py-2 cursor-pointer hover:bg-emerald-50 border-b last:border-0 transition-colors ${form.vendorId === vendor.id ? 'bg-emerald-50' : ''}`}
                                                 onClick={() => handleSelectVendor(vendor.id, vendor.vendorName)}
                                             >
-                                                <div className="font-bold text-sm text-slate-900">{vendor.vendorName}</div>
-                                                <div className="text-[10px] text-slate-500 uppercase font-medium tracking-wider">{vendor.market}</div>
+                                                <div className="font-bold text-sm text-foreground">{vendor.vendorName}</div>
+                                                <div className="text-[10px] text-muted-foreground uppercase font-medium tracking-wider">{vendor.market}</div>
                                             </div>
                                         ))
                                     ) : (
-                                        <div className="px-4 py-4 text-sm text-slate-400 text-center italic">No vendors found matching "{vendorSearchTerm}"</div>
+                                        <div className="px-4 py-4 text-sm text-muted-foreground text-center italic">No vendors found matching "{vendorSearchTerm}"</div>
                                     )}
                                 </div>
                             )}
@@ -238,14 +238,14 @@ export default function RedemptionWorkspace({ vendors, userId }: { vendors: any[
                     <div className="space-y-3">
                         <Label className="flex justify-between">
                             <span>Vouchers in Claim</span>
-                            <span className="text-blue-600 font-bold">{selectedVouchers.length} selected</span>
+                            <span className="text-primary font-bold">{selectedVouchers.length} selected</span>
                         </Label>
-                        <div className="border rounded-lg min-h-[150px] max-h-[250px] overflow-y-auto bg-slate-50/50 p-2 space-y-2">
+                        <div className="border rounded-lg min-h-[150px] max-h-[250px] overflow-y-auto bg-muted/50 p-2 space-y-2">
                             {selectedVouchers.map(v => (
-                                <div key={v.id} className="flex items-center justify-between p-2 bg-white border rounded-md shadow-sm">
+                                <div key={v.id} className="flex items-center justify-between p-2 bg-card border rounded-md">
                                     <div className="flex items-center gap-2">
-                                        <div className="text-xs font-mono font-bold text-slate-900">{v.voucherCode}</div>
-                                        <div className="text-[10px] text-slate-400">₱{v.amount}</div>
+                                        <div className="text-xs font-mono font-bold text-foreground">{v.voucherCode}</div>
+                                        <div className="text-[10px] text-muted-foreground">₱{v.amount}</div>
                                     </div>
                                     <button 
                                         onClick={() => toggleVoucher(v)}
@@ -256,7 +256,7 @@ export default function RedemptionWorkspace({ vendors, userId }: { vendors: any[
                                 </div>
                             ))}
                             {selectedVouchers.length === 0 && (
-                                <div className="h-full flex flex-col items-center justify-center py-8 text-slate-400 gap-2">
+                                <div className="h-full flex flex-col items-center justify-center py-8 text-muted-foreground gap-2">
                                     <Ticket className="w-6 h-6 opacity-20" />
                                     <span className="text-xs italic text-center px-4">Click vouchers from the list on the left to add them to this claim.</span>
                                 </div>
@@ -266,11 +266,11 @@ export default function RedemptionWorkspace({ vendors, userId }: { vendors: any[
 
                     <div className="pt-4 border-t">
                         <div className="flex items-center justify-between mb-6">
-                            <span className="text-slate-500 font-medium">Claim Total Amount:</span>
-                            <span className="text-3xl font-black text-slate-900">₱{totalAmount.toLocaleString()}</span>
+                            <span className="text-muted-foreground font-medium">Claim Total Amount:</span>
+                            <span className="text-3xl font-semibold text-foreground">₱{totalAmount.toLocaleString()}</span>
                         </div>
                         <Button 
-                            className="w-full bg-emerald-600 hover:bg-emerald-700 h-12 text-base font-bold shadow-lg"
+                            className="w-full bg-emerald-600 hover:bg-emerald-700 h-12 text-base font-bold"
                             disabled={isSubmitting || selectedVouchers.length === 0 || !form.vendorId}
                             onClick={handleSubmit}
                         >

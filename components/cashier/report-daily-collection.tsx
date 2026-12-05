@@ -16,6 +16,7 @@ import { Printer } from 'lucide-react';
 
 import QRCode from 'react-qr-code';
 import { toPng } from 'html-to-image';
+import type { Approver } from "@/lib/signatories";
 
 const loadBase64Image = async (url: string) => {
   const response = await fetch(url);
@@ -30,9 +31,11 @@ const loadBase64Image = async (url: string) => {
 interface ReportDailyCollectionProps {
   report: any;
   userName: string;
+  /** Active approver from Settings → Signatories */
+  approver: Approver;
 }
 
-export function ReportDailyCollection({ report, userName }: ReportDailyCollectionProps) {
+export function ReportDailyCollection({ report, userName, approver }: ReportDailyCollectionProps) {
   const [isOpen, setIsOpen] = useState(false);
   const qrRef = useRef<HTMLDivElement>(null);
 
@@ -367,7 +370,7 @@ export function ReportDailyCollection({ report, userName }: ReportDailyCollectio
 
     pdf.setFont("helvetica", "bold");
     pdf.text(userName.toUpperCase(), 60, finalY + 12);
-    pdf.text("HUBERT M. INAS, CPA, BCLTE", 135, finalY + 12);
+    pdf.text(approver.name.toUpperCase(), 135, finalY + 12);
 
     pdf.setLineWidth(0.2);
     pdf.line(55, finalY + 13, 115, finalY + 13);
@@ -376,7 +379,7 @@ export function ReportDailyCollection({ report, userName }: ReportDailyCollectio
     pdf.setFont("helvetica", "normal");
     pdf.setFontSize(8);
     pdf.text("Authorized Personnel / Staff", 85, finalY + 17, { align: "center" });
-    pdf.text("City Treasurer", 160, finalY + 17, { align: "center" });
+    pdf.text(approver.designation, 160, finalY + 17, { align: "center" });
 
     pdf.save(`Daily_Consolidated_Report_${report.controlNo}.pdf`);
   };
@@ -523,8 +526,8 @@ export function ReportDailyCollection({ report, userName }: ReportDailyCollectio
             </div>
             <div className="text-center">
               <p className="italic text-slate-500 text-left mb-6">Approved by:</p>
-              <p className="font-bold border-b border-black px-4">HUBERT M. INAS, CPA, BCLTE</p>
-              <p className="text-xs mt-1">City Treasurer</p>
+              <p className="font-bold border-b border-black px-4">{approver.name.toUpperCase()}</p>
+              <p className="text-xs mt-1">{approver.designation}</p>
             </div>
           </div>
         </div>

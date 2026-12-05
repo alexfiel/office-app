@@ -134,7 +134,7 @@ export default function DashboardView({ stats, recent }: { stats: Stats, recent:
                 <Card className="@container/card">
                     <CardHeader>
                         <CardDescription>Total Liquidated</CardDescription>
-                        <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl line-clamp-1">
+                        <CardTitle className="text-2xl font-semibold tabular-nums">
                             P {stats.totalSpent.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                         </CardTitle>
                         <CardAction>
@@ -155,11 +155,11 @@ export default function DashboardView({ stats, recent }: { stats: Stats, recent:
                 <Card className="@container/card">
                     <CardHeader>
                         <CardDescription>Passengers Served</CardDescription>
-                        <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+                        <CardTitle className="text-2xl font-semibold tabular-nums">
                             {stats.totalPax.toLocaleString()}
                         </CardTitle>
                         <CardAction>
-                            <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-100">
+                            <Badge variant="outline">
                                 <Users className="size-3 mr-1" />
                                 MTD
                             </Badge>
@@ -167,7 +167,7 @@ export default function DashboardView({ stats, recent }: { stats: Stats, recent:
                     </CardHeader>
                     <CardFooter className="flex-col items-start gap-1.5 text-sm">
                         <div className="line-clamp-1 flex gap-2 font-medium">
-                            Steady ridership <IconTrendingUp className="size-4 text-blue-500" />
+                            Steady ridership <IconTrendingUp className="size-4 text-primary" />
                         </div>
                         <div className="text-muted-foreground">Total free rides provided this month</div>
                     </CardFooter>
@@ -176,7 +176,7 @@ export default function DashboardView({ stats, recent }: { stats: Stats, recent:
                 <Card className="@container/card">
                     <CardHeader>
                         <CardDescription>Initial Budget</CardDescription>
-                        <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+                        <CardTitle className="text-2xl font-semibold tabular-nums">
                             P {stats.initialBudget.toLocaleString()}
                         </CardTitle>
                         <CardAction>
@@ -187,7 +187,7 @@ export default function DashboardView({ stats, recent }: { stats: Stats, recent:
                     </CardHeader>
                     <CardFooter className="flex-col items-start gap-1.5 text-sm">
                         <div className="line-clamp-1 flex gap-2 font-medium">
-                            Total allocation <Landmark className="size-4 text-slate-500" />
+                            Total allocation <Landmark className="size-4 text-muted-foreground" />
                         </div>
                         <div className="text-muted-foreground">Annual budget for Libreng Sakay</div>
                     </CardFooter>
@@ -196,7 +196,7 @@ export default function DashboardView({ stats, recent }: { stats: Stats, recent:
                 <Card className="@container/card">
                     <CardHeader>
                         <CardDescription>Running Balance</CardDescription>
-                        <CardTitle className={`text-2xl font-semibold tabular-nums @[250px]/card:text-3xl ${stats.runningBalance < 50000 ? 'text-red-600' : 'text-emerald-600'}`}>
+                        <CardTitle className={`text-2xl font-semibold tabular-nums ${stats.runningBalance < 50000 ? 'text-red-600' : 'text-emerald-600'}`}>
                             P {stats.runningBalance.toLocaleString()}
                         </CardTitle>
                         <CardAction>
@@ -325,9 +325,9 @@ export default function DashboardView({ stats, recent }: { stats: Stats, recent:
                             {routeData.map((item) => (
                                 <div key={item.route} className="flex items-center gap-2 text-xs">
                                     <div className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: item.fill }} />
-                                    <span className="truncate font-medium text-gray-600 max-w-[150px]">{item.route}</span>
-                                    <span className="ml-auto font-mono font-bold text-gray-900">{item.pax.toLocaleString()}</span>
-                                    <span className="text-[10px] text-gray-400">pax</span>
+                                    <span className="truncate font-medium text-muted-foreground max-w-[150px]">{item.route}</span>
+                                    <span className="ml-auto font-mono font-bold text-foreground">{item.pax.toLocaleString()}</span>
+                                    <span className="text-[10px] text-muted-foreground">pax</span>
                                 </div>
                             ))}
                         </div>
@@ -343,17 +343,17 @@ export default function DashboardView({ stats, recent }: { stats: Stats, recent:
                 </Card>
 
                 {/* Audit Log Table (Now in Grid) */}
-                <div className="bg-white border rounded-xl shadow-sm overflow-hidden flex flex-col">
-                    <div className="px-6 py-4 border-b bg-gray-50/50 flex justify-between items-center">
+                <div className="bg-card border rounded-xl overflow-hidden flex flex-col">
+                    <div className="px-6 py-4 border-b bg-muted/50 flex justify-between items-center">
                         <div className="flex items-center gap-2">
-                            <History className="w-4 h-4 text-gray-500" />
-                            <h3 className="font-bold text-gray-800 uppercase text-xs tracking-wider">Recent Liquidations</h3>
+                            <History className="w-4 h-4 text-muted-foreground" />
+                            <h3 className="font-bold text-foreground uppercase text-xs tracking-wider">Recent Liquidations</h3>
                         </div>
-                        <span className="text-[10px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-bold">LATEST 5</span>
+                        <span className="text-[10px] bg-muted text-primary px-2 py-0.5 rounded-full font-bold">LATEST 5</span>
                     </div>
                     <div className="overflow-x-auto flex-1">
                         <table className="w-full text-left text-sm">
-                            <thead className="bg-white text-gray-500 uppercase text-[11px] font-bold border-b">
+                            <thead className="bg-card text-muted-foreground uppercase text-[11px] font-bold border-b">
                                 <tr>
                                     <th className="px-6 py-3">AR Number</th>
                                     <th className="px-6 py-3">Date</th>
@@ -364,17 +364,17 @@ export default function DashboardView({ stats, recent }: { stats: Stats, recent:
                             <tbody className="divide-y divide-gray-100">
                                 {recent.length === 0 ? (
                                     <tr>
-                                        <td colSpan={4} className="px-6 py-10 text-center text-gray-400 italic">No recent liquidations found.</td>
+                                        <td colSpan={4} className="px-6 py-10 text-center text-muted-foreground italic">No recent liquidations found.</td>
                                     </tr>
                                 ) : (
                                     recent.map((item) => (
-                                        <tr key={item.id} className="hover:bg-gray-50/50 transition-colors">
-                                            <td className="px-6 py-4 font-mono font-bold text-blue-700">{item.arnumber}</td>
-                                            <td className="px-6 py-4 text-gray-600 text-xs">
+                                        <tr key={item.id} className="hover:bg-muted/50 transition-colors">
+                                            <td className="px-6 py-4 font-mono font-bold text-primary">{item.arnumber}</td>
+                                            <td className="px-6 py-4 text-muted-foreground text-xs">
                                                 {new Date(item.paymentDate).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })}
                                             </td>
-                                            <td className="px-6 py-4 text-gray-500 font-mono text-xs">{item.vehiclePlateNumber}</td>
-                                            <td className="px-6 py-4 text-right font-bold text-gray-900">₱{item.amount.toLocaleString()}</td>
+                                            <td className="px-6 py-4 text-muted-foreground font-mono text-xs">{item.vehiclePlateNumber}</td>
+                                            <td className="px-6 py-4 text-right font-bold text-foreground">₱{item.amount.toLocaleString()}</td>
                                         </tr>
                                     ))
                                 )}

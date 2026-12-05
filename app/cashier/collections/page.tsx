@@ -1,165 +1,105 @@
-import { CollectionEntryForm } from "@/components/cashier/collection-entry-form";
-import { getRecentCollections, CollectionFilters } from "@/lib/actions/collections";
-import { getDailyCollections } from "@/lib/actions/daily-collections";
 import { Metadata } from "next";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { format } from "date-fns";
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
-import Link from "next/link";
+
 import { auth } from "@/auth";
+import { CollectionEntryForm } from "@/components/cashier/collection-entry-form";
 import { CollectionFilter } from "@/components/cashier/collection-filter";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { UnconsolidatedCollectionsTable } from "@/components/cashier/unconsolidated-collections-table";
 import { DailyCollectionsTable } from "@/components/cashier/daily-collections-table";
+import { UnconsolidatedCollectionsTable } from "@/components/cashier/unconsolidated-collections-table";
+import { PageHeader } from "@/components/page-shell";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { getRecentCollections } from "@/lib/actions/collections";
+import { getDailyCollections } from "@/lib/actions/daily-collections";
+import { getActiveHeadOfOfficeSignatory } from "@/lib/actions/signatory-actions";
+import { filtersFromParams, reportPeriodLabel, shortPeriod } from "@/lib/collections-view";
+import { DEFAULT_HEAD_OF_OFFICE } from "@/lib/signatories";
 
 export const metadata: Metadata = {
-  title: "Collections Entry | Office App",
-  description: "Record daily collections and view recent entries.",
+  title: "Collections | Office App",
+  description: "Record daily collections and consolidate them into daily reports.",
 };
 
-export default async function CollectionsPage(
-  props: {
-    searchParams: Promise<{ [key: string]: string | undefined }>;
-  }
-) {
-  const searchParams = await props.searchParams;
-  
-  const filters: CollectionFilters = {
-    filterType: searchParams.filterType,
-    date: searchParams.date,
-    startDate: searchParams.startDate,
-    endDate: searchParams.endDate,
-    month: searchParams.month,
-    year: searchParams.year,
-    week: searchParams.week,
-  };
+export default async function CollectionsPage(props: {
+  searchParams: Promise<{ [key: string]: string | undefined }>;
+}) {
+  const filters = filtersFromParams(await props.searchParams);
 
   const session = await auth();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const isAdmin = (session?.user as any)?.role === "ADMIN";
   const userName = session?.user?.name || "Unknown User";
 
-  const [recentRes, dailyRes] = await Promise.all([
+  const [recentRes, dailyRes, approverRes] = await Promise.all([
     getRecentCollections({ ...filters, unconsolidatedOnly: true }),
-    getDailyCollections(filters)
+    getDailyCollections(filters),
+    getActiveHeadOfOfficeSignatory(),
   ]);
 
-  const unconsolidatedCollections = recentRes.success ? (recentRes.data || []) : [];
-  const dailyCollections = dailyRes.success ? (dailyRes.data || []) : [];
+  // "Approved by" on the reports: the active approver set in Settings → Signatories.
+  const approverData = approverRes.data ?? DEFAULT_HEAD_OF_OFFICE;
+  const approver = { name: approverData.name, designation: approverData.designation };
 
-  let reportPeriod = "";
-  if (filters.filterType === 'single' && filters.date) {
-    reportPeriod = `Date: ${format(new Date(filters.date), 'MMMM d, yyyy')}`;
-  } else if (filters.filterType === 'range' && filters.startDate && filters.endDate) {
-    reportPeriod = `Period: ${format(new Date(filters.startDate), 'MMM d, yyyy')} to ${format(new Date(filters.endDate), 'MMM d, yyyy')}`;
-  } else if (filters.filterType === 'month' && filters.month) {
-    const [y, m] = filters.month.split('-');
-    reportPeriod = `Month: ${format(new Date(Number(y), Number(m) - 1), 'MMMM yyyy')}`;
-  } else if (filters.filterType === 'year' && filters.year) {
-    reportPeriod = `Year: ${filters.year}`;
-  } else if (filters.filterType === 'quarter' && filters.quarter && filters.year) {
-    reportPeriod = `Quarter: Q${filters.quarter} ${filters.year}`;
-  } else if (filters.filterType === 'week' && filters.week) {
-    const [yearStr, weekNumStr] = filters.week.split("-W");
-    const year = parseInt(yearStr, 10);
-    const week = parseInt(weekNumStr, 10);
-    const simple = new Date(year, 0, 1 + (week - 1) * 7);
-    const dow = simple.getDay();
-    const ISOweekStart = simple;
-    if (dow <= 4)
-      ISOweekStart.setDate(simple.getDate() - simple.getDay() + 1);
-    else
-      ISOweekStart.setDate(simple.getDate() + 8 - simple.getDay());
-    
-    const weekEnd = new Date(ISOweekStart);
-    weekEnd.setDate(weekEnd.getDate() + 6);
-    reportPeriod = `Week: ${format(ISOweekStart, "MMM d, yyyy")} to ${format(weekEnd, "MMM d, yyyy")}`;
-  }
+  const unconsolidated = recentRes.success ? recentRes.data || [] : [];
+  const daily = dailyRes.success ? dailyRes.data || [] : [];
+  const reportPeriod = reportPeriodLabel(filters);
+  const period = reportPeriod ? shortPeriod(reportPeriod) : "";
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink asChild>
-              <Link href="/">Main Menu</Link>
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>Record Collection</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+    <>
+      <PageHeader
+        title="Collections"
+        description="Record collections, then consolidate them into a daily report."
+      />
 
-      <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Record Collection</h1>
-          <p className="text-muted-foreground mt-2">
-            Enter new collections and generate daily consolidated reports.
-          </p>
-        </div>
-        
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-          {/* Multi-Mode Filter Form */}
-          <CollectionFilter />
-        </div>
+      <div className="mb-6">
+        <CollectionFilter />
       </div>
 
-      <Tabs defaultValue="entry" className="w-full">
-        <TabsList className="mb-4">
-          <TabsTrigger value="entry">Collection Entries</TabsTrigger>
-          <TabsTrigger value="reports">Daily Consolidated Reports</TabsTrigger>
+      <Tabs defaultValue="entry" className="gap-6">
+        <TabsList className="grid w-full grid-cols-2 sm:inline-flex sm:w-auto">
+          <TabsTrigger value="entry" className="gap-2">
+            Entries
+            <Count n={unconsolidated.length} />
+          </TabsTrigger>
+          <TabsTrigger value="reports" className="gap-2">
+            Daily reports
+            <Count n={daily.length} />
+          </TabsTrigger>
         </TabsList>
-        
-        <TabsContent value="entry" className="space-y-6">
-          <div className="grid gap-6 lg:grid-cols-2 items-start">
-            {/* Entry Form */}
-            <CollectionEntryForm />
 
-            {/* Unconsolidated Collections Table */}
-            <Card className="w-full">
-              <CardHeader>
-                <CardTitle>{reportPeriod ? `Unconsolidated Collections for ${reportPeriod}` : "Recent Unconsolidated Collections"}</CardTitle>
-                <CardDescription>
-                  Select entries to consolidate into a daily report.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <UnconsolidatedCollectionsTable 
-                  collections={unconsolidatedCollections} 
-                  isAdmin={isAdmin} 
-                />
-              </CardContent>
-            </Card>
+        <TabsContent value="entry">
+          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+            <CollectionEntryForm />
+            <section className="min-w-0 space-y-3">
+              <div>
+                <h2 className="font-medium">To consolidate{period && <span className="text-muted-foreground"> · {period}</span>}</h2>
+                <p className="text-sm text-muted-foreground">Select entries to combine into one daily report.</p>
+              </div>
+              <UnconsolidatedCollectionsTable collections={unconsolidated} isAdmin={isAdmin} />
+            </section>
           </div>
         </TabsContent>
 
         <TabsContent value="reports">
-          <Card className="w-full">
-            <CardHeader>
-              <CardTitle>{reportPeriod ? `Daily Reports for ${reportPeriod}` : "Recent Daily Reports"}</CardTitle>
-              <CardDescription>
-                View and print consolidated daily reports.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <DailyCollectionsTable 
-                reports={dailyCollections} 
-                userName={userName}
-                isAdmin={isAdmin}
-                filterType={filters.filterType || ''}
-                reportPeriod={reportPeriod}
-              />
-            </CardContent>
-          </Card>
+          <section className="min-w-0 space-y-3">
+            <div>
+              <h2 className="font-medium">Daily reports{period && <span className="text-muted-foreground"> · {period}</span>}</h2>
+              <p className="text-sm text-muted-foreground">Preview and print consolidated reports.</p>
+            </div>
+            <DailyCollectionsTable
+              reports={daily}
+              userName={userName}
+              approver={approver}
+              isAdmin={isAdmin}
+              filterType={filters.filterType || ""}
+              reportPeriod={reportPeriod}
+            />
+          </section>
         </TabsContent>
       </Tabs>
-    </div>
+    </>
   );
+}
+
+function Count({ n }: { n: number }) {
+  return <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums text-muted-foreground">{n}</span>;
 }

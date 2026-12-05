@@ -48,7 +48,7 @@ export default function NotarialDocumentSummary() {
         return (
             <div className="flex justify-center items-center p-12 space-x-2">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-                <span className="text-gray-600 font-medium">Generating Report...</span>
+                <span className="text-muted-foreground font-medium">Generating Report...</span>
             </div>
         );
     }
@@ -56,7 +56,7 @@ export default function NotarialDocumentSummary() {
     if (!data) {
         return (
             <div className="max-w-4xl mx-auto py-8 px-4 text-center">
-                <h2 className="text-2xl font-bold text-gray-900">Document Not Found</h2>
+                <h2 className="text-2xl font-bold text-foreground">Document Not Found</h2>
                 <Button onClick={() => router.push("/newTransferTax")} className="mt-4">Return Home</Button>
             </div>
         );
@@ -68,14 +68,14 @@ export default function NotarialDocumentSummary() {
     const grandTotalTax = data.newTransferTaxes.reduce((sum: number, tx: any) => sum + Number(tx.t_TotalAmountDue), 0);
 
     return (
-        <div className="max-w-5xl mx-auto py-8 px-4 sm:px-6 space-y-6">
+        <div className="mx-auto w-full max-w-5xl space-y-6">
             <div className="flex items-center justify-between">
                 <div>
-                    <h1 className="text-3xl font-bold tracking-tight text-gray-900 flex items-center gap-2">
-                        <CheckCircle className="w-8 h-8 text-emerald-500" />
+                    <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
+                        <CheckCircle className="size-6 text-emerald-600" />
                         Transactions Completed
                     </h1>
-                    <p className="text-gray-500 mt-1">Here is the full summary of all computations processed under this document.</p>
+                    <p className="mt-1 text-sm text-muted-foreground">Here is the full summary of all computations processed under this document.</p>
                 </div>
                 <div className="flex gap-3">
                     <Button variant="outline" onClick={() => router.push("/newTransferTax")}>
@@ -86,28 +86,28 @@ export default function NotarialDocumentSummary() {
                 </div>
             </div>
 
-            <Card className="border-2 shadow-sm border-blue-100">
-                <div className="bg-blue-50/50 p-6 border-b border-blue-100">
-                    <h2 className="text-xl font-bold text-blue-900 flex items-center gap-2">
+            <Card>
+                <div className="border-b p-6">
+                    <h2 className="text-xl font-bold text-primary flex items-center gap-2">
                         <FileText className="w-5 h-5" />
                         Notarial Document Details
                     </h2>
                     <div className="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
                         <div>
-                            <p className="text-blue-600/70 font-semibold text-xs uppercase tracking-wider">Doc Title</p>
-                            <p className="font-semibold text-gray-900 mt-1">{data.documentName}</p>
+                            <p className="text-primary/70 font-semibold text-xs uppercase tracking-wider">Doc Title</p>
+                            <p className="font-semibold text-foreground mt-1">{data.documentName}</p>
                         </div>
                         <div>
-                            <p className="text-blue-600/70 font-semibold text-xs uppercase tracking-wider">Doc Type</p>
-                            <p className="font-semibold text-gray-900 mt-1">{data.documentType}</p>
+                            <p className="text-primary/70 font-semibold text-xs uppercase tracking-wider">Doc Type</p>
+                            <p className="font-semibold text-foreground mt-1">{data.documentType}</p>
                         </div>
                         <div>
-                            <p className="text-blue-600/70 font-semibold text-xs uppercase tracking-wider">Notarial Date</p>
-                            <p className="font-semibold text-gray-900 mt-1">{new Date(data.notarialDate).toLocaleDateString()}</p>
+                            <p className="text-primary/70 font-semibold text-xs uppercase tracking-wider">Notarial Date</p>
+                            <p className="font-semibold text-foreground mt-1">{new Date(data.notarialDate).toLocaleDateString()}</p>
                         </div>
                         <div>
-                            <p className="text-blue-600/70 font-semibold text-xs uppercase tracking-wider">Notarized By</p>
-                            <p className="font-semibold text-gray-900 mt-1">{data.notarizedBy}</p>
+                            <p className="text-primary/70 font-semibold text-xs uppercase tracking-wider">Notarized By</p>
+                            <p className="font-semibold text-foreground mt-1">{data.notarizedBy}</p>
                         </div>
                     </div>
                 </div>
@@ -115,7 +115,7 @@ export default function NotarialDocumentSummary() {
                 <CardContent className="p-0">
                     <div className="overflow-x-auto">
                         <table className="w-full text-sm text-left">
-                            <thead className="text-xs text-gray-500 uppercase bg-gray-50 border-b">
+                            <thead className="text-xs text-muted-foreground uppercase bg-muted/50 border-b">
                                 <tr>
                                     <th className="px-6 py-4">Control No.</th>
                                     <th className="px-6 py-4">Transferor</th>
@@ -129,14 +129,14 @@ export default function NotarialDocumentSummary() {
                             <tbody className="divide-y divide-gray-100">
                                 {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
                                 {data.newTransferTaxes.map((tx: any) => (
-                                    <tr key={tx.id} className="hover:bg-gray-50/50 transition-colors">
-                                        <td className="px-6 py-4 font-mono text-gray-600 font-medium">
+                                    <tr key={tx.id} className="hover:bg-muted/50 transition-colors">
+                                        <td className="px-6 py-4 font-mono text-muted-foreground font-medium">
                                             {tx.t_controlNumber}
                                         </td>
-                                        <td className="px-6 py-4 font-medium text-gray-900">
+                                        <td className="px-6 py-4 font-medium text-foreground">
                                             {Array.from(new Set(tx.t_transfertaxdetails.map((d: any) => d.nt_transferror))).join(" / ") || "N/A"}
                                         </td>
-                                        <td className="px-6 py-4 font-medium text-gray-900">
+                                        <td className="px-6 py-4 font-medium text-foreground">
                                             {Array.from(new Set(tx.t_transfertaxdetails.map((d: any) => d.nt_transferee))).join(" / ") || "N/A"}
                                         </td>
                                         <td className="px-6 py-4">
@@ -144,7 +144,7 @@ export default function NotarialDocumentSummary() {
                                                 {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
                                                 {tx.t_transfertaxdetails.map((dt: any, i: number) => (
                                                     <div key={i} className="flex gap-2 items-center flex-wrap">
-                                                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-indigo-100 text-indigo-800">
+                                                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-muted text-primary">
                                                             TD: {dt.realProperty?.taxdecnumber || dt.nt_taxdecnumber}
                                                         </span>
                                                         <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-emerald-100 text-emerald-800">
@@ -169,8 +169,8 @@ export default function NotarialDocumentSummary() {
                                                     Approved
                                                 </span>
                                             ) : tx.t_status?.toLowerCase() === "voided" ? (
-                                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-                                                    <Ban className="w-3 h-3 mr-1 text-gray-500" />
+                                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-muted/50 text-foreground">
+                                                    <Ban className="w-3 h-3 mr-1 text-muted-foreground" />
                                                     Voided
                                                 </span>
                                             ) : (
@@ -180,7 +180,7 @@ export default function NotarialDocumentSummary() {
                                                 </span>
                                             )}
                                         </td>
-                                        <td className="px-6 py-4 text-right font-bold text-gray-900">
+                                        <td className="px-6 py-4 text-right font-bold text-foreground">
                                             ₱{Number(tx.t_TotalAmountDue).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                         </td>
                                         <td className="px-6 py-4 text-center">
@@ -216,7 +216,7 @@ export default function NotarialDocumentSummary() {
                                 ))}
                                 {data.newTransferTaxes.length === 0 && (
                                     <tr>
-                                        <td colSpan={7} className="px-6 py-8 text-center text-gray-500">
+                                        <td colSpan={7} className="px-6 py-8 text-center text-muted-foreground">
                                             No transactions were found for this document.
                                         </td>
                                     </tr>
@@ -226,13 +226,13 @@ export default function NotarialDocumentSummary() {
                     </div>
                 </CardContent>
 
-                <CardFooter className="bg-gray-50 p-6 border-t flex items-center justify-between">
-                    <div className="text-sm text-gray-500">
-                        Total Transactions Processed: <span className="font-bold text-gray-900">{totalTransactions}</span>
+                <CardFooter className="bg-muted/50 p-6 border-t flex items-center justify-between">
+                    <div className="text-sm text-muted-foreground">
+                        Total Transactions Processed: <span className="font-bold text-foreground">{totalTransactions}</span>
                     </div>
                     <div className="flex items-center gap-4">
-                        <span className="text-gray-600 font-bold uppercase tracking-wider text-sm">Grand Total</span>
-                        <span className="text-2xl font-black text-emerald-600">
+                        <span className="text-muted-foreground font-bold uppercase tracking-wider text-sm">Grand Total</span>
+                        <span className="text-2xl font-semibold text-emerald-600">
                             ₱{grandTotalTax.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </span>
                     </div>

@@ -9,7 +9,18 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal, Edit, Trash2, Plus, X } from "lucide-react";
+import { MoreHorizontal, Edit, Trash2, Plus, X, Loader2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { formatPeso } from "@/lib/format";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -29,6 +40,7 @@ export function CollectionTableActions({ collection }: { collection: any }) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   // Edit state
   const [editDate, setEditDate] = useState("");
@@ -56,11 +68,11 @@ export function CollectionTableActions({ collection }: { collection: any }) {
   };
 
   const handleDelete = async () => {
-    if (!confirm(`Are you sure you want to delete collection ${collection.controlNo}?`)) return;
     setIsDeleting(true);
     const res = await deleteCollection(collection.id);
     if (res.success) {
-      toast.success("Collection deleted successfully.");
+      toast.success(`Collection ${collection.controlNo} deleted.`);
+      setConfirmDelete(false);
     } else {
       toast.error(res.error || "Failed to delete collection.");
     }
@@ -80,7 +92,7 @@ export function CollectionTableActions({ collection }: { collection: any }) {
     });
 
     if (result.success) {
-      toast.success("Collection updated successfully.");
+      toast.success(`Collection ${collection.controlNo} updated.`);
       setIsEditing(false);
     } else {
       toast.error(result.error || "Failed to update collection.");
@@ -125,29 +137,51 @@ export function CollectionTableActions({ collection }: { collection: any }) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" className="h-8 w-8 p-0" disabled={isDeleting}>
-            <span className="sr-only">Open menu</span>
-            <MoreHorizontal className="h-4 w-4" />
+          <Button variant="ghost" size="icon" className="size-8 shrink-0" disabled={isDeleting} aria-label={`More actions for ${collection.controlNo}`}>
+            {isDeleting ? <Loader2 className="animate-spin" /> : <MoreHorizontal />}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onClick={() => setIsEditing(true)}>
-            <Edit className="mr-2 h-4 w-4" />
-            Edit Record
+            <Edit /> Edit
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={handleDelete} className="text-red-600 focus:text-red-600 focus:bg-red-50">
-            <Trash2 className="mr-2 h-4 w-4" />
-            Delete Record
+          <DropdownMenuItem variant="destructive" onClick={() => setConfirmDelete(true)}>
+            <Trash2 /> Delete
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+
+      <AlertDialog open={confirmDelete} onOpenChange={(open) => !open && !isDeleting && setConfirmDelete(false)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete collection {collection.controlNo}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {formatPeso(Number(collection.totalAmount))} will be removed. This can&apos;t be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                handleDelete();
+              }}
+              disabled={isDeleting}
+              className="bg-destructive text-white hover:bg-destructive/90"
+            >
+              {isDeleting && <Loader2 className="animate-spin" />}
+              Delete collection
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Dialog open={isEditing} onOpenChange={setIsEditing}>
         <DialogContent className="sm:max-w-[500px]">
           <DialogHeader>
             <DialogTitle>Edit Collection {collection.controlNo}</DialogTitle>
             <DialogDescription>
-              Admin override for collection records.
+              Change the date or amounts of this collection.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleUpdate} className="space-y-4 pt-4">
@@ -172,14 +206,15 @@ export function CollectionTableActions({ collection }: { collection: any }) {
                     </span>
                     <Input 
                       type="number" 
+                      inputMode="decimal"
                       step="0.01" 
                       min="0"
-                      className="w-32 h-8"
+                      className="h-9 w-28 text-right tabular-nums sm:w-32"
                       value={item.amount}
                       onChange={(e) => handleItemAmountChange(index, e.target.value)}
                       required
                     />
-                    <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-red-500" onClick={() => handleRemoveItem(index)}>
+                    <Button type="button" variant="ghost" size="icon" className="size-9 text-muted-foreground hover:text-destructive" onClick={() => handleRemoveItem(index)} aria-label={`Remove ${item.categoryName}`}>
                       <X className="h-4 w-4" />
                     </Button>
                   </div>
@@ -210,15 +245,15 @@ export function CollectionTableActions({ collection }: { collection: any }) {
             </div>
 
             <div className="flex justify-between items-center pt-4 border-t">
-              <span className="font-semibold text-sm">Total Amount:</span>
-              <span className="font-bold text-lg text-primary">
-                ₱{computedTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              <span className="text-sm text-muted-foreground">Total</span>
+              <span className="text-lg font-semibold tabular-nums">
+                {formatPeso(computedTotal)}
               </span>
             </div>
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsEditing(false)}>Cancel</Button>
-              <Button type="submit" disabled={isUpdating || items.length === 0}>{isUpdating ? "Saving..." : "Save Overrides"}</Button>
+              <Button type="submit" disabled={isUpdating || items.length === 0}>{isUpdating ? "Saving…" : "Save changes"}</Button>
             </DialogFooter>
           </form>
         </DialogContent>

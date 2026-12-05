@@ -59,6 +59,7 @@ import {
   seedDefaultHeadOfOffice,
 } from "@/lib/actions/signatory-actions";
 import { DEFAULT_HEAD_OF_OFFICE } from "@/lib/signatories";
+import { refreshActiveApprover, useActiveApprover } from "@/hooks/use-active-approver";
 
 type Signatory = {
   id: string;
@@ -72,7 +73,8 @@ type Signatory = {
   updatedAt: string | Date;
 };
 
-export function AdminSignatoriesManager() {
+/** `readOnly`: view the signatories without add/edit/delete/set-active (e.g. for Approvers). */
+export function AdminSignatoriesManager({ readOnly = false }: { readOnly?: boolean } = {}) {
   const [signatories, setSignatories] = useState<Signatory[]>([]);
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -109,6 +111,7 @@ export function AdminSignatoriesManager() {
       const res = await getAllSignatories();
       if (res.success && res.data) {
         setSignatories(res.data as unknown as Signatory[]);
+        refreshActiveApprover();
       } else {
         toast.error(res.error || "Failed to load signatories.");
       }
@@ -281,40 +284,42 @@ export function AdminSignatoriesManager() {
   };
 
   const activeApprover = signatories.find((s) => s.isHeadOfOffice && s.isActive);
+  // What the reports actually print (same rule and fallback the reports use).
+  const printed = useActiveApprover();
 
   return (
     <div className="space-y-6">
       {/* Top Banner / Active Signatory Showcase */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="md:col-span-2 border-l-4 border-l-blue-600 bg-linear-to-r from-blue-50/50 via-white to-transparent dark:from-blue-950/20 dark:via-background dark:to-transparent">
+        <Card className="md:col-span-2">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="p-2 bg-blue-100 dark:bg-blue-900/50 rounded-lg text-blue-700 dark:text-blue-300">
+                <div className="p-2 bg-muted rounded-lg text-muted-foreground">
                   <ShieldCheck className="w-5 h-5" />
                 </div>
                 <div>
-                  <CardTitle className="text-lg font-bold">Active Head of Office Approver</CardTitle>
+                  <CardTitle className="text-base font-semibold">Active approver</CardTitle>
                   <CardDescription>
-                    Currently appearing on Transfer Tax Computation Sheets &amp; Official Reports
+                    Printed as “Approved by” on every report in the app
                   </CardDescription>
                 </div>
               </div>
-              <Badge className="bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1">
+              <Badge variant="outline" className="flex items-center gap-1 text-emerald-700 border-emerald-200 dark:text-emerald-400 dark:border-emerald-900">
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                Live in Production
+                In use
               </Badge>
             </div>
           </CardHeader>
           <CardContent>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border bg-card/60">
               <div className="space-y-1">
-                <p className="text-xl font-extrabold text-foreground tracking-tight uppercase">
-                  {activeApprover?.name || DEFAULT_HEAD_OF_OFFICE.name}
+                <p className="text-lg font-semibold tracking-tight uppercase">
+                  {printed?.name ?? "\u00A0"}
                 </p>
                 <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                  <span className="font-semibold text-blue-600 dark:text-blue-400">
-                    {activeApprover?.designation || DEFAULT_HEAD_OF_OFFICE.designation}
+                  <span className="font-medium text-foreground">
+                    {printed?.designation ?? "\u00A0"}
                   </span>
                   <span>•</span>
                   <span>{activeApprover?.office || DEFAULT_HEAD_OF_OFFICE.office}</span>
@@ -325,7 +330,7 @@ export function AdminSignatoriesManager() {
                 <div className="flex items-center gap-3">
                   <div
                     onClick={() => setPreviewImageUrl(activeApprover.signatureUrl)}
-                    className="group relative cursor-pointer border rounded-lg p-1.5 bg-white shadow-xs hover:border-blue-500 transition-colors"
+                    className="group relative cursor-pointer border rounded-lg p-1.5 bg-card shadow-xs hover:border-blue-500 transition-colors"
                     title="Click to preview signature"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -362,7 +367,7 @@ export function AdminSignatoriesManager() {
             </div>
             <div className="flex justify-between items-center text-sm border-b pb-2">
               <span className="text-muted-foreground">Head of Office</span>
-              <span className="font-semibold text-blue-600">
+              <span className="font-semibold text-primary">
                 {signatories.filter((s) => s.isHeadOfOffice).length}
               </span>
             </div>
@@ -381,11 +386,13 @@ export function AdminSignatoriesManager() {
         <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <CardTitle className="text-xl font-bold flex items-center gap-2">
-              <UserCheck className="w-5 h-5 text-blue-600" />
+              <UserCheck className="w-5 h-5 text-primary" />
               Signatories Directory
             </CardTitle>
             <CardDescription>
-              Add and maintain authorized office signatories. Set which signatory serves as the active Head of Office approver.
+              {readOnly
+                ? "All office signatories. The one marked active is printed on reports."
+                : "Add and maintain authorized office signatories. Set which signatory serves as the active Head of Office approver."}
             </CardDescription>
           </div>
           <div className="flex items-center gap-2">
@@ -399,7 +406,7 @@ export function AdminSignatoriesManager() {
               <RefreshCw className={`w-4 h-4 mr-1.5 ${isRefreshing ? "animate-spin" : ""}`} />
               Refresh
             </Button>
-            {signatories.length === 0 && !loading && (
+            {!readOnly && signatories.length === 0 && !loading && (
               <Button
                 variant="secondary"
                 size="sm"
@@ -410,14 +417,12 @@ export function AdminSignatoriesManager() {
                 Initialize Default City Treasurer
               </Button>
             )}
-            <Button
-              onClick={openAddDialog}
-              size="sm"
-              className="bg-blue-600 hover:bg-blue-700 text-white shadow-xs"
-            >
-              <Plus className="w-4 h-4 mr-1.5" />
-              Add Head of Office Signatory
-            </Button>
+            {!readOnly && (
+              <Button onClick={openAddDialog} size="sm">
+                <Plus className="w-4 h-4 mr-1.5" />
+                Add signatory
+              </Button>
+            )}
           </div>
         </CardHeader>
 
@@ -433,19 +438,23 @@ export function AdminSignatoriesManager() {
               <div className="space-y-1">
                 <h3 className="text-lg font-semibold">No signatories registered yet</h3>
                 <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                  Add a Head of Office signatory or click below to initialize the default City Treasurer (HUBERT M. INAS, CPA, BCLTE).
+                  {readOnly
+                    ? "An admin hasn't added a signatory yet. Reports use the default City Treasurer until then."
+                    : "Add a Head of Office signatory or click below to initialize the default City Treasurer (HUBERT M. INAS, CPA, BCLTE)."}
                 </p>
               </div>
+              {!readOnly && (
               <div className="pt-2 flex justify-center gap-2">
-                <Button onClick={handleSeedDefault} variant="outline" className="text-blue-600">
+                <Button onClick={handleSeedDefault} variant="outline" className="text-primary">
                   <Sparkles className="w-4 h-4 mr-1.5" />
                   Initialize Default Record
                 </Button>
-                <Button onClick={openAddDialog} className="bg-blue-600 text-white">
+                <Button onClick={openAddDialog} className="bg-primary text-white">
                   <Plus className="w-4 h-4 mr-1.5" />
                   Create Signatory
                 </Button>
               </div>
+              )}
             </div>
           ) : (
             <div className="border rounded-lg overflow-hidden">
@@ -456,14 +465,14 @@ export function AdminSignatoriesManager() {
                     <TableHead className="font-semibold">Designation &amp; Office</TableHead>
                     <TableHead className="font-semibold text-center">Digital Signature</TableHead>
                     <TableHead className="font-semibold text-center">Status</TableHead>
-                    <TableHead className="font-semibold text-right">Actions</TableHead>
+                    {!readOnly && <TableHead className="font-semibold text-right">Actions</TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {signatories.map((sig) => {
                     const isLiveApprover = sig.isHeadOfOffice && sig.isActive;
                     return (
-                      <TableRow key={sig.id} className={isLiveApprover ? "bg-blue-50/30 dark:bg-blue-950/10" : ""}>
+                      <TableRow key={sig.id} className={isLiveApprover ? "bg-muted dark:bg-blue-950/10" : ""}>
                         <TableCell>
                           <div className="space-y-0.5">
                             <span className="font-bold text-base tracking-tight uppercase text-foreground">
@@ -471,7 +480,7 @@ export function AdminSignatoriesManager() {
                             </span>
                             <div className="flex items-center gap-1.5">
                               {sig.isHeadOfOffice ? (
-                                <Badge variant="secondary" className="text-xs bg-blue-100 text-blue-800 dark:bg-blue-900/60 dark:text-blue-300">
+                                <Badge variant="secondary" className="text-xs bg-muted text-primary dark:bg-blue-900/60 dark:text-blue-300">
                                   Head of Office
                                 </Badge>
                               ) : (
@@ -498,7 +507,7 @@ export function AdminSignatoriesManager() {
                             <div className="inline-flex items-center gap-2">
                               <div
                                 onClick={() => setPreviewImageUrl(sig.signatureUrl)}
-                                className="group relative cursor-pointer border rounded-md p-1 bg-white hover:border-blue-500 shadow-2xs transition-colors"
+                                className="group relative cursor-pointer border rounded-md p-1 bg-card hover:border-blue-500 shadow-2xs transition-colors"
                               >
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
@@ -523,7 +532,7 @@ export function AdminSignatoriesManager() {
                               Active Approver
                             </Badge>
                           ) : sig.isActive ? (
-                            <Badge variant="outline" className="text-blue-600 border-blue-300">
+                            <Badge variant="outline" className="text-primary border-border">
                               Active
                             </Badge>
                           ) : (
@@ -533,13 +542,14 @@ export function AdminSignatoriesManager() {
                           )}
                         </TableCell>
 
+                        {!readOnly && (
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-1.5">
                             {!isLiveApprover && (
                               <Button
                                 size="sm"
                                 variant="outline"
-                                className="h-8 text-xs text-blue-600 hover:text-blue-700 hover:bg-blue-50 border-blue-200"
+                                className="h-8 text-xs text-primary hover:text-primary hover:bg-muted border-border"
                                 onClick={() => handleSetActive(sig.id, sig.name)}
                                 title="Set this signatory as the active Head of Office approver"
                               >
@@ -567,6 +577,7 @@ export function AdminSignatoriesManager() {
                             </Button>
                           </div>
                         </TableCell>
+                        )}
                       </TableRow>
                     );
                   })}
@@ -582,7 +593,7 @@ export function AdminSignatoriesManager() {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <FileSignature className="w-5 h-5 text-blue-600" />
+              <FileSignature className="w-5 h-5 text-primary" />
               {editingSignatory ? "Edit Head of Office Signatory" : "Add Head of Office Signatory"}
             </DialogTitle>
             <DialogDescription>
@@ -658,7 +669,7 @@ export function AdminSignatoriesManager() {
                     <img
                       src={signatureUrl}
                       alt="Signature"
-                      className="h-12 w-32 object-contain bg-white rounded border p-1"
+                      className="h-12 w-32 object-contain bg-card rounded border p-1"
                     />
                     <div className="text-xs space-y-0.5">
                       <p className="font-semibold text-emerald-600 flex items-center gap-1">
@@ -681,7 +692,7 @@ export function AdminSignatoriesManager() {
               ) : (
                 <div
                   onClick={() => fileInputRef.current?.click()}
-                  className="border-2 border-dashed rounded-lg p-4 text-center cursor-pointer hover:border-blue-500 hover:bg-blue-50/30 transition-all space-y-1.5"
+                  className="border-2 border-dashed rounded-lg p-4 text-center cursor-pointer hover:border-blue-500 hover:bg-muted transition-all space-y-1.5"
                 >
                   <Upload className="w-6 h-6 mx-auto text-muted-foreground" />
                   <p className="text-xs font-semibold text-foreground">
@@ -749,7 +760,7 @@ export function AdminSignatoriesManager() {
               <Button
                 type="submit"
                 disabled={isSubmitting || uploadingImage}
-                className="bg-blue-600 hover:bg-blue-700 text-white"
+                className=" text-white"
               >
                 {isSubmitting ? "Saving..." : editingSignatory ? "Update Signatory" : "Create Signatory"}
               </Button>
@@ -787,7 +798,7 @@ export function AdminSignatoriesManager() {
             <DialogTitle>Signature Preview</DialogTitle>
           </DialogHeader>
           {previewImageUrl && (
-            <div className="p-6 bg-slate-50 dark:bg-slate-900 rounded-lg flex items-center justify-center border">
+            <div className="p-6 bg-muted/50 dark:bg-slate-900 rounded-lg flex items-center justify-center border">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={previewImageUrl}

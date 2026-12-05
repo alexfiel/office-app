@@ -1,8 +1,7 @@
 "use client"
 
-import { IconCirclePlusFilled, IconMail, type Icon } from "@tabler/icons-react"
+import Link from "next/link"
 
-import { Button } from "@/components/ui/button"
 import {
   SidebarGroup,
   SidebarGroupContent,
@@ -11,34 +10,36 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
+import { isActivePath, type NavItem } from "@/lib/nav"
 
-export function NavMain({
-  items,
-  label,
-}: {
-  items: {
-    title: string
-    url: string
-    icon?: Icon
-  }[]
-  label?: string
-}) {
+export function NavMain({ items, label, pathname }: { items: NavItem[]; label?: string; pathname: string }) {
   return (
-    <SidebarGroup>
-      {label && <SidebarGroupLabel>{label}</SidebarGroupLabel>}
-      <SidebarGroupContent className="flex flex-col gap-2">
-        
-        <SidebarMenu>
-          {items.map((item) => (
-            <SidebarMenuItem key={item.title}>
-              <SidebarMenuButton asChild tooltip={item.title}>
-                <a href={item.url}>
-                  {item.icon && <item.icon />}
-                  <span>{item.title}</span>
-                </a>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          ))}
+    <SidebarGroup className="py-1.5">
+      {label && (
+        <SidebarGroupLabel className="text-[11px] font-medium uppercase tracking-wider text-sidebar-foreground/45">
+          {label}
+        </SidebarGroupLabel>
+      )}
+      <SidebarGroupContent>
+        <SidebarMenu className="gap-0.5">
+          {items.map((item) => {
+            const active = isActivePath(pathname, item.url, item.also)
+            return (
+              <SidebarMenuItem key={item.url}>
+                <SidebarMenuButton
+                  asChild
+                  tooltip={item.title}
+                  isActive={active}
+                  className="text-sidebar-foreground/70 data-[active=true]:bg-background data-[active=true]:text-foreground data-[active=true]:shadow-[0_0_0_1px_var(--border)] data-[active=true]:font-medium"
+                >
+                  <Link href={item.url}>
+                    <item.icon className="size-4" stroke={1.6} />
+                    <span>{item.title}</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            )
+          })}
         </SidebarMenu>
       </SidebarGroupContent>
     </SidebarGroup>

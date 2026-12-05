@@ -95,26 +95,26 @@ export default function SettlementWorkspace({ unsettledAcks, userId }: { unsettl
     };
 
     return (
-        <Card className="shadow-sm border-slate-200">
-            <CardHeader className="bg-slate-50 border-b pb-4">
+        <Card className=" border-border">
+            <CardHeader className="bg-muted/50 border-b pb-4">
                 <div className="flex justify-between items-center">
                     <div>
                         <CardTitle className="text-xl font-bold flex items-center gap-2">
                             <Receipt className="w-5 h-5 text-emerald-600" />
                             Unliquidated Acknowledgement Receipts
                         </CardTitle>
-                        <div className="text-sm text-slate-500 mt-1">
+                        <div className="text-sm text-muted-foreground mt-1">
                             Select ARs below to group them into a single settlement.
                         </div>
                     </div>
                     <div className="flex flex-col gap-3">
-                        <div className="flex items-center gap-3 bg-white p-2 border rounded-lg shadow-sm">
+                        <div className="flex items-center gap-3 bg-card p-2 border rounded-lg">
                             <div className="flex items-center gap-2">
-                                <Label className="text-xs font-bold text-slate-500">From</Label>
+                                <Label className="text-xs font-bold text-muted-foreground">From</Label>
                                 <Input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="h-8 text-xs w-32" />
                             </div>
                             <div className="flex items-center gap-2">
-                                <Label className="text-xs font-bold text-slate-500">To</Label>
+                                <Label className="text-xs font-bold text-muted-foreground">To</Label>
                                 <Input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="h-8 text-xs w-32" />
                             </div>
                             <Button size="sm" onClick={handleSearch} className="h-8 bg-slate-800 hover:bg-slate-900 text-white text-xs px-4">Search</Button>
@@ -127,7 +127,7 @@ export default function SettlementWorkspace({ unsettledAcks, userId }: { unsettl
                                 </div>
                             )}
                             <Button
-                                className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-md gap-2 h-9"
+                                className="bg-emerald-600 hover:bg-emerald-700 text-white gap-2 h-9"
                                 onClick={handleSettle}
                                 disabled={isSubmitting || selectedAcks.length === 0}
                             >
@@ -140,7 +140,7 @@ export default function SettlementWorkspace({ unsettledAcks, userId }: { unsettl
             </CardHeader>
             <CardContent className="p-0">
                 <Table>
-                    <TableHeader className="bg-slate-50/50">
+                    <TableHeader className="bg-muted/50">
                         <TableRow>
                             <TableHead className="w-[50px] text-center"></TableHead>
                             <TableHead>AR Number</TableHead>
@@ -160,7 +160,7 @@ export default function SettlementWorkspace({ unsettledAcks, userId }: { unsettl
                             return (
                                 <TableRow 
                                     key={ack.id} 
-                                    className={`transition-colors cursor-pointer ${isSelected ? 'bg-emerald-50/50 hover:bg-emerald-50' : 'hover:bg-slate-50'}`}
+                                    className={`transition-colors cursor-pointer ${isSelected ? 'bg-emerald-50/50 hover:bg-emerald-50' : 'hover:bg-muted/50'}`}
                                     onClick={() => toggleAck(ack.id)}
                                 >
                                     <TableCell className="text-center pl-4">
@@ -170,30 +170,30 @@ export default function SettlementWorkspace({ unsettledAcks, userId }: { unsettl
                                             className="w-5 h-5 data-[state=checked]:bg-emerald-600 data-[state=checked]:border-emerald-600"
                                         />
                                     </TableCell>
-                                    <TableCell className="font-mono font-bold text-slate-700">
+                                    <TableCell className="font-mono font-bold text-muted-foreground">
                                         {ack.arNumber}
                                     </TableCell>
-                                    <TableCell className="font-medium text-slate-900">
+                                    <TableCell className="font-medium text-foreground">
                                         {vendorName}
                                     </TableCell>
-                                    <TableCell className="text-xs text-slate-500 uppercase tracking-widest">
+                                    <TableCell className="text-xs text-muted-foreground uppercase tracking-widest">
                                         {market}
                                     </TableCell>
-                                    <TableCell className="text-slate-500">
+                                    <TableCell className="text-muted-foreground">
                                         <div className="flex items-center gap-1.5">
                                             <Calendar className="w-3.5 h-3.5" />
                                             {new Date(ack.createdAt).toLocaleDateString()}
                                         </div>
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        <div className="font-bold text-slate-900">₱{amount.toLocaleString()}</div>
+                                        <div className="font-bold text-foreground">₱{amount.toLocaleString()}</div>
                                         <Badge variant="outline" className="text-[10px] mt-1 bg-amber-50 text-amber-600 border-amber-200">UNPAID</Badge>
                                     </TableCell>
                                 </TableRow>
                             );
                         }) : (
                             <TableRow>
-                                <TableCell colSpan={6} className="text-center py-8 text-slate-500">
+                                <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
                                     No records found matching the selected date range.
                                 </TableCell>
                             </TableRow>

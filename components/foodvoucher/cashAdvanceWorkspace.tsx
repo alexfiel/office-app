@@ -113,8 +113,8 @@ export default function CashAdvanceWorkspace({ cashAdvances: initialCashAdvances
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Create Form */}
             <div className="md:col-span-1">
-                <div className="border rounded-xl p-6 bg-white shadow-sm sticky top-24">
-                    <div className="flex items-center gap-2 mb-4 text-indigo-600">
+                <div className="border rounded-xl p-6 bg-card sticky top-24">
+                    <div className="flex items-center gap-2 mb-4 text-primary">
                         <Plus className="w-5 h-5" />
                         <h2 className="text-lg font-bold">{editingId ? "Update Cash Advance" : "Issue Cash Advance"}</h2>
                     </div>
@@ -148,14 +148,14 @@ export default function CashAdvanceWorkspace({ cashAdvances: initialCashAdvances
                         <div className="space-y-2">
                             <Label>Particulars (Optional)</Label>
                             <textarea 
-                                className="flex min-h-[80px] w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm ring-offset-white placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                                className="flex min-h-[80px] w-full rounded-md border border-border bg-card px-3 py-2 text-sm ring-offset-white placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                                 placeholder="Purpose of cash advance..." 
                                 value={form.particulars}
                                 onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setForm({...form, particulars: e.target.value})}
                                 rows={3}
                             />
                         </div>
-                        <Button className="w-full bg-indigo-600 hover:bg-indigo-700 text-white" disabled={isSubmitting}>
+                        <Button className="w-full text-white" disabled={isSubmitting}>
                             {isSubmitting ? (editingId ? "Updating..." : "Creating...") : (editingId ? "Update Cash Advance" : "Create Cash Advance")}
                         </Button>
                         {editingId && (
@@ -169,14 +169,14 @@ export default function CashAdvanceWorkspace({ cashAdvances: initialCashAdvances
 
             {/* List Table */}
             <div className="md:col-span-2">
-                <div className="border rounded-xl bg-white shadow-sm overflow-hidden">
-                    <div className="p-4 border-b bg-slate-50 flex items-center justify-between gap-4">
+                <div className="border rounded-xl bg-card overflow-hidden">
+                    <div className="p-4 border-b bg-muted/50 flex items-center justify-between gap-4">
                         <div className="flex items-center gap-2">
-                            <WalletCards className="w-4 h-4 text-slate-500" />
-                            <span className="font-bold text-slate-700 uppercase tracking-wider text-xs">Cash Advance Ledger</span>
+                            <WalletCards className="w-4 h-4 text-muted-foreground" />
+                            <span className="font-bold text-muted-foreground uppercase tracking-wider text-xs">Cash Advance Ledger</span>
                         </div>
                         <div className="relative max-w-sm w-full">
-                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-500" />
+                            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                             <Input 
                                 type="search"
                                 placeholder="Search by Reference No. or Payee..."
@@ -189,21 +189,21 @@ export default function CashAdvanceWorkspace({ cashAdvances: initialCashAdvances
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
                             <thead>
-                                <tr className="border-b bg-slate-50/50">
-                                    <th className="p-4 font-bold text-slate-500 text-[10px] uppercase tracking-widest">Reference No.</th>
-                                    <th className="p-4 font-bold text-slate-500 text-[10px] uppercase tracking-widest">Payee</th>
-                                    <th className="p-4 font-bold text-slate-500 text-[10px] uppercase tracking-widest text-right">Amount</th>
-                                    <th className="p-4 font-bold text-slate-500 text-[10px] uppercase tracking-widest text-right">Balance</th>
-                                    <th className="p-4 font-bold text-slate-500 text-[10px] uppercase tracking-widest text-center">Status</th>
+                                <tr className="border-b bg-muted/50">
+                                    <th className="p-4 font-bold text-muted-foreground text-[10px] uppercase tracking-widest">Reference No.</th>
+                                    <th className="p-4 font-bold text-muted-foreground text-[10px] uppercase tracking-widest">Payee</th>
+                                    <th className="p-4 font-bold text-muted-foreground text-[10px] uppercase tracking-widest text-right">Amount</th>
+                                    <th className="p-4 font-bold text-muted-foreground text-[10px] uppercase tracking-widest text-right">Balance</th>
+                                    <th className="p-4 font-bold text-muted-foreground text-[10px] uppercase tracking-widest text-center">Status</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y">
                                 {filteredCashAdvances.map((ca) => (
-                                    <tr key={ca.id} className="hover:bg-slate-50/50 transition-colors">
-                                        <td className="p-4 font-bold text-slate-900">{ca.referenceNumber}</td>
-                                        <td className="p-4 text-slate-600">{ca.payee}</td>
-                                        <td className="p-4 text-right text-slate-600">{formatCurrency(ca.amount)}</td>
-                                        <td className="p-4 text-right font-bold text-indigo-600">{formatCurrency(ca.balance)}</td>
+                                    <tr key={ca.id} className="hover:bg-muted/50 transition-colors">
+                                        <td className="p-4 font-bold text-foreground">{ca.referenceNumber}</td>
+                                        <td className="p-4 text-muted-foreground">{ca.payee}</td>
+                                        <td className="p-4 text-right text-muted-foreground">{formatCurrency(ca.amount)}</td>
+                                        <td className="p-4 text-right font-bold text-primary">{formatCurrency(ca.balance)}</td>
                                         <td className="p-4 text-center">
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild>
@@ -212,7 +212,7 @@ export default function CashAdvanceWorkspace({ cashAdvances: initialCashAdvances
                                                         size="sm" 
                                                         className={`h-6 text-xs px-2 rounded-full font-medium ${
                                                             ca.status === 'ACTIVE' ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' :
-                                                            ca.status === 'LIQUIDATED' ? 'bg-slate-100 text-slate-600 hover:bg-slate-200' :
+                                                            ca.status === 'LIQUIDATED' ? 'bg-muted/50 text-muted-foreground hover:bg-slate-200' :
                                                             'bg-amber-100 text-amber-700 hover:bg-amber-200'
                                                         }`}
                                                     >
@@ -245,7 +245,7 @@ export default function CashAdvanceWorkspace({ cashAdvances: initialCashAdvances
                                 ))}
                                 {filteredCashAdvances.length === 0 && (
                                     <tr>
-                                        <td colSpan={5} className="p-12 text-center text-slate-400 italic">No cash advances found.</td>
+                                        <td colSpan={5} className="p-12 text-center text-muted-foreground italic">No cash advances found.</td>
                                     </tr>
                                 )}
                             </tbody>

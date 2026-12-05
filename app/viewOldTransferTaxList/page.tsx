@@ -1,9 +1,8 @@
+import { PageHeader, PageShell } from "@/components/page-shell"
+import { TransferTaxListTabs } from "@/components/transfer-tax-list-tabs"
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import TransferTaxList from "@/components/transfertax/TransferTaxList";
-import { AppSidebar } from "@/components/app-sidebar"
-import { SiteHeader } from "@/components/site-header"
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 
 export default async function ViewOldTransferTaxListPage() {
     const session = await auth();
@@ -24,25 +23,12 @@ export default async function ViewOldTransferTaxListPage() {
     };
 
     return (
-        <SidebarProvider
-            style={
-                {
-                    "--sidebar-width": "calc(var(--spacing) * 72)",
-                    "--header-height": "calc(var(--spacing) * 12)",
-                } as React.CSSProperties
-            }
-        >
-            <AppSidebar variant="inset" user={user} />
-            <SidebarInset>
-                <SiteHeader />
-                <div className="flex flex-1 flex-col p-6 lg:p-10 relative">
-                    <div className="mb-6">
-                        <h1 className="text-3xl font-bold tracking-tight">Old Transfer Tax Records</h1>
-                        <p className="text-muted-foreground mt-2">View legacy transfer tax records from the previous system schema.</p>
-                    </div>
+        <PageShell user={user}>
+                <div className="flex flex-1 flex-col">
+                    <PageHeader title="Transfer tax transactions" description="Records from the previous system, read only." />
+                    <TransferTaxListTabs />
                     <TransferTaxList currentUser={user} />
                 </div>
-            </SidebarInset>
-        </SidebarProvider>
+            </PageShell>
     );
 }

@@ -1,9 +1,7 @@
+import { PageShell } from "@/components/page-shell"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
-import { AppSidebar } from "@/components/app-sidebar"
-import { SiteHeader } from "@/components/site-header"
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { 
     LayoutDashboard, 
@@ -78,13 +76,10 @@ export default async function FoodVoucherPage() {
     };
 
     return (
-        <SidebarProvider>
-            <AppSidebar variant="inset" user={session.user} />
-            <SidebarInset>
-                <SiteHeader />
-                <div className="flex flex-1 flex-col p-6 space-y-6">
+        <PageShell user={session.user}>
+                <div className="flex flex-1 flex-col space-y-6">
                     <div className="no-print">
-                        <h1 className="text-3xl font-bold tracking-tight">Food Voucher System</h1>
+                        <h1 className="text-2xl font-semibold tracking-tight">Food Voucher System</h1>
                         <p className="text-muted-foreground">Manage and track food voucher distribution and redemptions</p>
                     </div>
 
@@ -161,7 +156,6 @@ export default async function FoodVoucherPage() {
                         </TabsContent>
                     </Tabs>
                 </div>
-            </SidebarInset>
-        </SidebarProvider>
+            </PageShell>
     )
 }

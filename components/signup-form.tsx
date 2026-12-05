@@ -121,7 +121,7 @@ export function SignupForm({
             <img
               src="/cto_logo.png"
               alt="Logo"
-              className="max-h-64 object-contain drop-shadow-2xl"
+              className="max-h-64 object-contain drop-"
             />
           </div>
         </CardContent>
