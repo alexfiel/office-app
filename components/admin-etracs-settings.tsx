@@ -14,6 +14,7 @@ import {
     type EtracsAccountRow,
     type EtracsSettings,
 } from "@/lib/actions/etracs-actions";
+import { AdminEtracsMapping } from "@/components/admin-etracs-mapping";
 
 const ACTION_LABEL: Record<string, string> = {
     "bill.issued": "Order issued",
@@ -92,7 +93,7 @@ export function AdminEtracsSettings() {
                 </p>
                 <ul className="grid gap-1 text-sm sm:grid-cols-2">
                     {flag(settings.configured.gateway, "Gateway connection (GATEWAY_URL, client id and secret)")}
-                    {flag(settings.configured.orderType, "Payment order type (ETRACS_PAYMENTORDER_TYPE)")}
+                    {flag(settings.configured.orderType, "Payment order type (below, or ETRACS_PAYMENTORDER_TYPE)")}
                     {flag(settings.configured.webhookSecret, "Webhook signing secret (GATEWAY_WEBHOOK_SECRET)")}
                     {flag(settings.configured.syncToken, "Catch-up sync every few minutes (ETRACS_SYNC_TOKEN)")}
                 </ul>
@@ -105,6 +106,8 @@ export function AdminEtracsSettings() {
                     </Button>
                 </div>
             </div>
+
+            <AdminEtracsMapping settings={settings} onChanged={load} />
 
             <div className="space-y-3">
                 <h3 className="text-sm font-medium">ETRACS item accounts</h3>

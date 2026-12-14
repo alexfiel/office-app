@@ -10,8 +10,8 @@ the same way vehicleApp does. This app never calls ETRACS directly.
 | `PAYMENT_PROVIDER` | `manual` (default): staff capture the OR, mode "Captured Payment". `etracs`: approving issues an ETRACS order of payment; receipts come back by themselves, mode "Online". |
 | `GATEWAY_URL`, `GATEWAY_CLIENT_ID`, `GATEWAY_CLIENT_SECRET` | Gateway client (below). |
 | `GATEWAY_WEBHOOK_SECRET` | Signing secret of the webhook (two, comma-separated, while rotating). |
-| `ETRACS_PAYMENTORDER_TYPE` | `paymentorder_type.objid` for transfer tax in ETRACS. |
-| `ETRACS_PAYMENTORDER_CONNECTION` | Barcode connection; empty = the client's first allowed one. |
+| `ETRACS_PAYMENTORDER_TYPE` | Fallback `paymentorder_type.objid` for transfer tax; pick it in **Settings → ETRACS payments** instead. |
+| `ETRACS_PAYMENTORDER_CONNECTION` | Fallback barcode connection (set it in **Settings → ETRACS payments**); empty = the client's first allowed one. |
 | `ETRACS_ITEM_TRANSFER_TAX`, `ETRACS_ITEM_SURCHARGE`, `ETRACS_ITEM_INTEREST` | Fallback item account codes; set them in **Settings → ETRACS payments** instead. |
 | `ETRACS_SYNC_TOKEN` | Bearer token of `POST /api/payments/etracs/sync`; when set, the app runs it itself. |
 | `ETRACS_SYNC_EVERY_MINUTES` | Catch-up interval (default 5; 0 = off). |
@@ -46,7 +46,9 @@ Every step is logged in `PaymentEventLog` (Settings → ETRACS payments → Rece
 
 ## Switching on
 
-1. Set the variables above, then **Settings → ETRACS payments**: all checks green, the three item accounts set.
+1. Set the gateway variables above, then in **Settings → ETRACS payments** pick the payment order type, set the
+   connection if needed and the three item accounts, until the mapping says "Ready to switch on ETRACS" and
+   **Test connection** is all green.
 2. Test on the gateway's development setup (fake ETRACS) first.
 3. Set `PAYMENT_PROVIDER=etracs` and restart.
 4. Transactions already approved show "Order not issued": use **Issue order** on each.
