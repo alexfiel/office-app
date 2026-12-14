@@ -16,6 +16,10 @@ model User {
   updatedAt                     DateTime                           @updatedAt
   role                          Role                               @default(USER)
   designation                   String
+  /// Disabled accounts cannot sign in; their records stay.
+  isActive                      Boolean                            @default(true)
+  /// Set when an administrator gives a temporary password; cleared when the user changes it.
+  mustChangePassword            Boolean                            @default(false)
   apiKeys                       ApiKeyModel[]
   chainTransactions             ChainTransaction[]
   foodVouchers                  FoodVoucher[]
@@ -705,6 +709,20 @@ model EtracsAccount {
   title       String?
   updatedById String?
   updatedAt   DateTime @updatedAt
+}
+
+/// Admin → Users: who changed which account, and how.
+model UserAuditLog {
+  id        String   @id @default(cuid())
+  userId    String
+  actorId   String?
+  /// user.created | user.updated | user.disabled | user.enabled | user.password_reset
+  action    String
+  data      Json?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([createdAt])
 }
 
 /// Other ETRACS settings set in Settings, over their environment fallbacks (key: PAYMENT_ORDER_TYPE | CONNECTION).

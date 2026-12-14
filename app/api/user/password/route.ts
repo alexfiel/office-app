@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { auth } from "@/auth";
+import { validPassword } from "@/lib/user-admin";
 
 export async function POST(req: Request) {
   try {
@@ -32,11 +33,16 @@ export async function POST(req: Request) {
       return NextResponse.json({ message: "Incorrect current password." }, { status: 400 });
     }
 
+    const bad = validPassword(newPassword);
+    if (bad) {
+      return NextResponse.json({ message: bad }, { status: 400 });
+    }
+
     const hashedPassword = await bcrypt.hash(newPassword, 10);
 
     await prisma.user.update({
       where: { email: session.user.email },
-      data: { password: hashedPassword },
+      data: { password: hashedPassword, mustChangePassword: false },
     });
 
     return NextResponse.json({ message: "Password updated successfully." }, { status: 200 });
