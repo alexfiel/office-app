@@ -129,6 +129,8 @@ export const gateway = {
   /** Active ETRACS item accounts whose code starts with `q` or whose title contains it (scope catalog:read). */
   searchItemAccounts: (q: string, limit = 20) =>
     call<{ data: EtracsItemAccountHit[] }>("GET", `/v1/item-accounts?q=${encodeURIComponent(q)}&limit=${limit}`).then((r) => r.data),
+  /** Payment order types this client may use (scope catalog:read). */
+  paymentOrderTypes: () => call<{ data: { id: string; title: string }[] }>("GET", "/v1/payment-order-types").then((r) => r.data),
   listWebhooks: () => call<{ data: { id: string; url: string; active: boolean; disabledReason: string | null }[] }>("GET", "/v1/webhooks"),
 };
 

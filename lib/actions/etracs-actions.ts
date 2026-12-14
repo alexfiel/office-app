@@ -5,8 +5,18 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { gateway, GatewayError } from "@/lib/etracs/gateway";
 import { catchUpGatewayEvents, reissueOutdatedBills, syncTransferTaxBill } from "@/lib/payments/etracs-sync";
-import { issueBill, paymentProvider } from "@/lib/payments/transfer-tax-bills";
-import { ETRACS_ACCOUNT_ENV, ETRACS_ACCOUNT_KEYS, ETRACS_ACCOUNT_LABEL, ITEM_CODE, type EtracsAccountKey } from "@/lib/transfer-tax-billing";
+import { etracsAccountCodes, etracsConfig, issueBill, paymentProvider, type EtracsConfigValues } from "@/lib/payments/transfer-tax-bills";
+import {
+    CONFIG_VALUE,
+    ETRACS_ACCOUNT_ENV,
+    ETRACS_ACCOUNT_KEYS,
+    ETRACS_ACCOUNT_LABEL,
+    ETRACS_CONFIG_KEYS,
+    etracsReadiness,
+    ITEM_CODE,
+    type EtracsAccountKey,
+    type EtracsConfigKey,
+} from "@/lib/transfer-tax-billing";
 
 async function currentUser() {
     const session = await auth();
@@ -34,6 +44,10 @@ export interface EtracsSettings {
     provider: "etracs" | "manual";
     configured: { gateway: boolean; webhookSecret: boolean; orderType: boolean; syncToken: boolean };
     accounts: EtracsAccountRow[];
+    /** Payment order type and barcode connection, with where each comes from. */
+    config: EtracsConfigValues;
+    /** Whether orders of payment can be issued, and what is missing. */
+    readiness: { ready: boolean; missing: string[] };
     lastSync: { cursor: string; at: string } | null;
     events: { id: string; action: string; createdAt: string; controlNumber: string | null; data: unknown }[];
 }
@@ -43,35 +57,44 @@ export async function getEtracsSettings(): Promise<{ error?: string; settings?: 
     const user = await currentUser();
     if (user?.role !== "ADMIN") return { error: "Only administrators can see the ETRACS settings." };
 
-    const [rows, sync, events] = await Promise.all([
+    const [rows, sync, events, config] = await Promise.all([
         prisma.etracsAccount.findMany(),
         prisma.gatewaySyncState.findUnique({ where: { id: "gateway-events" } }),
         prisma.paymentEventLog.findMany({ orderBy: { createdAt: "desc" }, take: 25 }),
+        etracsConfig(),
     ]);
     const taxIds = [...new Set(events.map((e) => e.transferTaxId).filter((id): id is string => !!id))];
     const taxes = await prisma.newTransferTax.findMany({ where: { id: { in: taxIds } }, select: { id: true, t_controlNumber: true } });
     const control = new Map(taxes.map((t) => [t.id, t.t_controlNumber]));
 
     const env = (name: string) => !!process.env[name]?.trim();
+    const gatewaySet = env("GATEWAY_URL") && env("GATEWAY_CLIENT_ID") && env("GATEWAY_CLIENT_SECRET");
+    const accounts: EtracsAccountRow[] = ETRACS_ACCOUNT_KEYS.map((key) => {
+        const row = rows.find((r) => r.key === key);
+        const fallback = process.env[ETRACS_ACCOUNT_ENV[key]]?.trim() || null;
+        return {
+            key,
+            label: ETRACS_ACCOUNT_LABEL[key],
+            itemCode: row?.itemCode || fallback,
+            title: row?.title ?? null,
+            source: row?.itemCode ? "settings" : fallback ? "env" : "none",
+        };
+    });
     return {
         settings: {
             provider: paymentProvider(),
             configured: {
-                gateway: env("GATEWAY_URL") && env("GATEWAY_CLIENT_ID") && env("GATEWAY_CLIENT_SECRET"),
+                gateway: gatewaySet,
                 webhookSecret: env("GATEWAY_WEBHOOK_SECRET"),
-                orderType: env("ETRACS_PAYMENTORDER_TYPE"),
+                orderType: !!config.orderType,
                 syncToken: env("ETRACS_SYNC_TOKEN"),
             },
-            accounts: ETRACS_ACCOUNT_KEYS.map((key) => {
-                const row = rows.find((r) => r.key === key);
-                const fallback = process.env[ETRACS_ACCOUNT_ENV[key]]?.trim() || null;
-                return {
-                    key,
-                    label: ETRACS_ACCOUNT_LABEL[key],
-                    itemCode: row?.itemCode || fallback,
-                    title: row?.title ?? null,
-                    source: row?.itemCode ? "settings" : fallback ? "env" : "none",
-                };
+            accounts,
+            config,
+            readiness: etracsReadiness({
+                gateway: gatewaySet,
+                orderType: config.orderType,
+                accounts: Object.fromEntries(accounts.map((a) => [a.key, a.itemCode])),
             }),
             lastSync: sync ? { cursor: sync.cursor, at: sync.updatedAt.toISOString() } : null,
             events: events.map((e) => ({
@@ -115,6 +138,98 @@ export async function saveEtracsAccount(key: string, itemCode: string) {
     });
     revalidatePath("/settings");
     return { success: true, title, warning };
+}
+
+/** Payment order types the gateway lets this app use (administrators). */
+export async function listEtracsOrderTypes(): Promise<{ error?: string; types?: { id: string; title: string }[] }> {
+    const user = await currentUser();
+    if (user?.role !== "ADMIN") return { error: "Only administrators can see the ETRACS settings." };
+    try {
+        return { types: await gateway.paymentOrderTypes() };
+    } catch (e) {
+        return { error: message(e) };
+    }
+}
+
+/**
+ * Sets the payment order type or barcode connection; empty clears it (the environment fallback applies
+ * again). The order type is checked against the types the gateway allows when the gateway answers.
+ */
+export async function saveEtracsConfig(
+    key: string,
+    value: string
+): Promise<{ error?: string; success?: true; title?: string | null; warning?: string }> {
+    const user = await currentUser();
+    if (user?.role !== "ADMIN") return { error: "Only administrators can change the ETRACS settings." };
+    if (!ETRACS_CONFIG_KEYS.includes(key as EtracsConfigKey)) return { error: "Unknown setting." };
+    const v = value.trim();
+
+    if (!v) {
+        await prisma.etracsConfig.deleteMany({ where: { key } });
+        revalidatePath("/settings");
+        return { success: true };
+    }
+    if (!CONFIG_VALUE.test(v)) return { error: "Use letters, digits and - _ . : only (up to 100)." };
+
+    let title: string | null = null;
+    let warning: string | undefined;
+    if (key === "PAYMENT_ORDER_TYPE") {
+        try {
+            const found = (await gateway.paymentOrderTypes()).find((t) => t.id === v);
+            if (!found) return { error: `This app may not use payment order type ${v}.` };
+            title = found.title;
+        } catch (e) {
+            warning = `Saved without checking: ${message(e)}`;
+        }
+    }
+    await prisma.etracsConfig.upsert({
+        where: { key },
+        create: { key, value: v, title, updatedById: user.id },
+        update: { value: v, title, updatedById: user.id },
+    });
+    revalidatePath("/settings");
+    return { success: true, title, warning };
+}
+
+/** Checks the gateway answers, the order type is allowed and the item accounts exist (administrators). */
+export async function testEtracsConnection(): Promise<{ error?: string; checks?: { label: string; ok: boolean; detail?: string }[] }> {
+    const user = await currentUser();
+    if (user?.role !== "ADMIN") return { error: "Only administrators can test the ETRACS connection." };
+    const checks: { label: string; ok: boolean; detail?: string }[] = [];
+
+    let types: { id: string; title: string }[];
+    try {
+        types = await gateway.paymentOrderTypes();
+        checks.push({ label: "Gateway reachable", ok: true });
+    } catch (e) {
+        checks.push({ label: "Gateway reachable", ok: false, detail: message(e) });
+        return { checks };
+    }
+
+    const config = await etracsConfig();
+    const type = config.orderType ? types.find((t) => t.id === config.orderType) : undefined;
+    checks.push({
+        label: "Payment order type allowed",
+        ok: !!type,
+        detail: !config.orderType ? "Not set" : type ? type.title : `${config.orderType} is not among this app's types`,
+    });
+
+    const codes = await etracsAccountCodes();
+    const missing: string[] = [];
+    for (const key of ETRACS_ACCOUNT_KEYS) {
+        const code = codes[key];
+        if (!code) {
+            missing.push(`${ETRACS_ACCOUNT_LABEL[key]}: not set`);
+            continue;
+        }
+        try {
+            if (!(await gateway.itemAccount(code))) missing.push(`${ETRACS_ACCOUNT_LABEL[key]}: ${code} not found`);
+        } catch (e) {
+            missing.push(`${ETRACS_ACCOUNT_LABEL[key]}: ${message(e)}`);
+        }
+    }
+    checks.push({ label: "Item accounts found", ok: missing.length === 0, detail: missing.join("; ") || undefined });
+    return { checks };
 }
 
 /** Item accounts whose code starts with, or title contains, the text (administrators). */
