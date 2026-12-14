@@ -3,6 +3,7 @@
 import { SessionProvider, useSession, signOut } from 'next-auth/react';
 import { Toaster } from 'sonner';
 import { useEffect, useCallback, useRef } from 'react';
+import { ForcePasswordDialog } from '@/components/force-password-dialog';
 
 function AutoLogout() {
     const { status } = useSession();
@@ -52,6 +53,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     return (
         <SessionProvider>
             <AutoLogout />
+            <ForcePasswordDialog />
             {children}
             <Toaster position="top-right" richColors />
         </SessionProvider>

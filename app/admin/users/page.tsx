@@ -25,8 +25,8 @@ export default async function AdminUsersPage() {
     <PageShell user={user}>
         <div className="flex flex-1 flex-col">
           <div className="mb-6">
-            <h1 className="text-2xl font-semibold tracking-tight">Admin - Users</h1>
-            <p className="mt-1 text-sm text-muted-foreground">View and update user roles across the application.</p>
+            <h1 className="text-2xl font-semibold tracking-tight">Users</h1>
+            <p className="mt-1 text-sm text-muted-foreground">Add staff, edit their details and roles, reset passwords, and disable accounts of people who leave.</p>
           </div>
           <AdminUsersManager />
         </div>
