@@ -71,8 +71,14 @@ export const ETRACS_CONFIG_ENV: Record<EtracsConfigKey, string> = {
     PAYMENT_ORDER_TYPE: "ETRACS_PAYMENTORDER_TYPE",
     CONNECTION: "ETRACS_PAYMENTORDER_CONNECTION",
 };
-/** What ETRACS accepts as a payment order type id or barcode connection. */
-export const CONFIG_VALUE = /^[A-Za-z0-9_.:-]{1,100}$/;
+/** What the gateway accepts: a payment order type id up to 100 characters, a connection up to 50. */
+const CONFIG_VALUE: Record<EtracsConfigKey, RegExp> = {
+    PAYMENT_ORDER_TYPE: /^[A-Za-z0-9_.:-]{1,100}$/,
+    CONNECTION: /^[A-Za-z0-9_.:-]{1,50}$/,
+};
+export function validConfigValue(key: EtracsConfigKey, value: string): boolean {
+    return CONFIG_VALUE[key].test(value);
+}
 
 /**
  * Whether orders of payment can be issued: the gateway, the payment order type and the three item
@@ -81,11 +87,14 @@ export const CONFIG_VALUE = /^[A-Za-z0-9_.:-]{1,100}$/;
 export function etracsReadiness(m: {
     gateway: boolean;
     orderType: string | null;
+    /** false when the gateway's list of this app's types lacks it; null/undefined when not known. */
+    orderTypeAllowed?: boolean | null;
     accounts: Partial<Record<EtracsAccountKey, string | null>>;
 }): { ready: boolean; missing: string[] } {
     const missing: string[] = [];
     if (!m.gateway) missing.push("Gateway connection");
     if (!m.orderType?.trim()) missing.push("Payment order type");
+    else if (m.orderTypeAllowed === false) missing.push("Payment order type not allowed for this app");
     for (const k of ETRACS_ACCOUNT_KEYS) if (!m.accounts[k]?.trim()) missing.push(ETRACS_ACCOUNT_LABEL[k]);
     return { ready: missing.length === 0, missing };
 }

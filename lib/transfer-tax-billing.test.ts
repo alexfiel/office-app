@@ -6,6 +6,7 @@ import {
     billOutdated,
     decideOrderUpdate,
     etracsReadiness,
+    validConfigValue,
     etracsSyncSchedule,
     missingAccounts,
     orderIdFromRef,
@@ -157,5 +158,27 @@ describe("etracsReadiness", () => {
     });
     it("a blank order type counts as missing", () => {
         assert.deepEqual(etracsReadiness({ gateway: true, orderType: "  ", accounts: codes }).missing, ["Payment order type"]);
+    });
+});
+
+describe("etracsReadiness: order type the gateway does not allow", () => {
+    it("is not ready when the saved type is not among this app's types", () => {
+        const r = etracsReadiness({ gateway: true, orderType: "PO-OLD", orderTypeAllowed: false, accounts: codes });
+        assert.deepEqual(r, { ready: false, missing: ["Payment order type not allowed for this app"] });
+    });
+    it("unknown (types not loaded) does not block", () => {
+        assert.equal(etracsReadiness({ gateway: true, orderType: "PO-TT", orderTypeAllowed: null, accounts: codes }).ready, true);
+    });
+});
+
+describe("validConfigValue", () => {
+    it("connection: at most 50 characters (the gateway's limit)", () => {
+        assert.equal(validConfigValue("CONNECTION", "a".repeat(50)), true);
+        assert.equal(validConfigValue("CONNECTION", "a".repeat(51)), false);
+    });
+    it("payment order type: up to 100 characters, letters, digits and - _ . :", () => {
+        assert.equal(validConfigValue("PAYMENT_ORDER_TYPE", "PO:" + "a".repeat(97)), true);
+        assert.equal(validConfigValue("PAYMENT_ORDER_TYPE", "a".repeat(101)), false);
+        assert.equal(validConfigValue("PAYMENT_ORDER_TYPE", "PO TT"), false);
     });
 });

@@ -7,13 +7,13 @@ import { gateway, GatewayError } from "@/lib/etracs/gateway";
 import { catchUpGatewayEvents, reissueOutdatedBills, syncTransferTaxBill } from "@/lib/payments/etracs-sync";
 import { etracsAccountCodes, etracsConfig, issueBill, paymentProvider, type EtracsConfigValues } from "@/lib/payments/transfer-tax-bills";
 import {
-    CONFIG_VALUE,
     ETRACS_ACCOUNT_ENV,
     ETRACS_ACCOUNT_KEYS,
     ETRACS_ACCOUNT_LABEL,
     ETRACS_CONFIG_KEYS,
     etracsReadiness,
     ITEM_CODE,
+    validConfigValue,
     type EtracsAccountKey,
     type EtracsConfigKey,
 } from "@/lib/transfer-tax-billing";
@@ -169,7 +169,9 @@ export async function saveEtracsConfig(
         revalidatePath("/settings");
         return { success: true };
     }
-    if (!CONFIG_VALUE.test(v)) return { error: "Use letters, digits and - _ . : only (up to 100)." };
+    if (!validConfigValue(key as EtracsConfigKey, v)) {
+        return { error: `Use letters, digits and - _ . : only (up to ${key === "CONNECTION" ? 50 : 100}).` };
+    }
 
     let title: string | null = null;
     let warning: string | undefined;

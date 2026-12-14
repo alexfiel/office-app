@@ -12,6 +12,7 @@ import {
     testEtracsConnection,
     type EtracsSettings,
 } from "@/lib/actions/etracs-actions";
+import { etracsReadiness } from "@/lib/transfer-tax-billing";
 
 type Source = "settings" | "env" | "none";
 
@@ -20,10 +21,35 @@ type Source = "settings" | "env" | "none";
  * barcode connection), whether orders can be issued yet, and a live test of the gateway.
  */
 export function AdminEtracsMapping({ settings, onChanged }: { settings: EtracsSettings; onChanged: () => void }) {
-    const { config, readiness } = settings;
-    const rows: { from: string; to: string | null; detail?: string | null; source: Source; optional?: boolean }[] = [
+    const { config } = settings;
+    // This app's payment order types from the gateway: null while loading, or when the gateway cannot answer.
+    const [types, setTypes] = useState<{ id: string; title: string }[] | null>(null);
+    const [typesError, setTypesError] = useState<string | null>(null);
+    useEffect(() => {
+        listEtracsOrderTypes().then((r) => {
+            if (r.error) setTypesError(r.error);
+            else setTypes(r.types ?? []);
+        });
+    }, []);
+
+    const allowedType = types && config.orderType ? types.find((t) => t.id === config.orderType) : undefined;
+    const orderTypeAllowed = types && config.orderType ? !!allowedType : null;
+    const readiness = etracsReadiness({
+        gateway: settings.configured.gateway,
+        orderType: config.orderType,
+        orderTypeAllowed,
+        accounts: Object.fromEntries(settings.accounts.map((a) => [a.key, a.itemCode])),
+    });
+
+    const rows: { from: string; to: string | null; detail?: string | null; source: Source; optional?: boolean; problem?: string }[] = [
         ...settings.accounts.map((a) => ({ from: a.label, to: a.itemCode, detail: a.title, source: a.source })),
-        { from: "Payment order type", to: config.orderType, detail: config.orderTypeTitle, source: config.source.orderType },
+        {
+            from: "Payment order type",
+            to: config.orderType,
+            detail: allowedType?.title ?? config.orderTypeTitle,
+            source: config.source.orderType,
+            problem: orderTypeAllowed === false ? "not allowed for this app" : undefined,
+        },
         { from: "Barcode connection", to: config.connection, source: config.source.connection, optional: true },
     ];
 
@@ -37,12 +63,13 @@ export function AdminEtracsMapping({ settings, onChanged }: { settings: EtracsSe
                             <span className="w-44 shrink-0 font-medium">{r.from}</span>
                             <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
                             {r.to ? (
-                                <span className="font-mono">{r.to}</span>
+                                <span className={r.problem ? "font-mono text-destructive" : "font-mono"}>{r.to}</span>
                             ) : r.optional ? (
                                 <span className="text-muted-foreground">Gateway default</span>
                             ) : (
                                 <span className="font-medium text-destructive">Not set</span>
                             )}
+                            {r.problem && <span className="font-medium text-destructive">{r.problem}</span>}
                             {r.detail && <span className="min-w-0 flex-1 truncate text-muted-foreground">{r.detail}</span>}
                             {r.source === "env" && <span className="text-xs text-muted-foreground">from the server environment</span>}
                         </li>
@@ -61,7 +88,13 @@ export function AdminEtracsMapping({ settings, onChanged }: { settings: EtracsSe
                 <TestConnection />
             </div>
 
-            <OrderTypeField current={config.orderType} onSaved={onChanged} />
+            <OrderTypeField
+                current={config.source.orderType === "settings" ? config.orderType : null}
+                fallback={config.source.orderType === "env" ? config.orderType : null}
+                types={types}
+                loadError={typesError}
+                onSaved={onChanged}
+            />
             <ConnectionField current={config.source.connection === "settings" ? config.connection : null} fallback={config.source.connection === "env" ? config.connection : null} onSaved={onChanged} />
         </div>
     );
@@ -79,18 +112,23 @@ async function save(key: "PAYMENT_ORDER_TYPE" | "CONNECTION", value: string, lab
     return true;
 }
 
-function OrderTypeField({ current, onSaved }: { current: string | null; onSaved: () => void }) {
-    const [types, setTypes] = useState<{ id: string; title: string }[] | null>(null);
-    const [loadError, setLoadError] = useState<string | null>(null);
+/** `current` is the value saved in Settings; `fallback` the server environment's, used while none is saved. */
+function OrderTypeField({
+    current,
+    fallback,
+    types,
+    loadError,
+    onSaved,
+}: {
+    current: string | null;
+    fallback: string | null;
+    types: { id: string; title: string }[] | null;
+    loadError: string | null;
+    onSaved: () => void;
+}) {
     const [value, setValue] = useState(current ?? "");
     const [saving, setSaving] = useState(false);
 
-    useEffect(() => {
-        listEtracsOrderTypes().then((r) => {
-            if (r.error) setLoadError(r.error);
-            else setTypes(r.types ?? []);
-        });
-    }, []);
     useEffect(() => setValue(current ?? ""), [current]);
 
     const submit = async () => {
@@ -110,7 +148,7 @@ function OrderTypeField({ current, onSaved }: { current: string | null; onSaved:
             <div className="flex flex-wrap items-center gap-2">
                 {types && types.length > 0 ? (
                     <NativeSelect className="w-80" value={value} onChange={(e) => setValue(e.target.value)}>
-                        <NativeSelectOption value="">Not set</NativeSelectOption>
+                        <NativeSelectOption value="">{fallback ? `Server environment (${fallback})` : "Not set"}</NativeSelectOption>
                         {current && !listed && <NativeSelectOption value={current}>{current} (not allowed for this app)</NativeSelectOption>}
                         {types.map((t) => (
                             <NativeSelectOption key={t.id} value={t.id}>
@@ -119,7 +157,7 @@ function OrderTypeField({ current, onSaved }: { current: string | null; onSaved:
                         ))}
                     </NativeSelect>
                 ) : types || loadError ? (
-                    <Input className="h-9 w-80 font-mono" value={value} onChange={(e) => setValue(e.target.value)} placeholder="Payment order type id" />
+                    <Input className="h-9 w-80 font-mono" value={value} onChange={(e) => setValue(e.target.value)} placeholder={fallback ?? "Payment order type id"} />
                 ) : (
                     <span className="flex items-center gap-2 text-sm text-muted-foreground">
                         <Loader2 className="size-4 animate-spin" /> Loading types…
