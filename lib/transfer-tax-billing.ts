@@ -64,6 +64,32 @@ export function missingAccounts(lines: BillLine[]): string[] {
     return lines.filter((l) => !l.etracsItemCode).map((l) => l.name);
 }
 
+/** Other ETRACS settings kept in Settings (EtracsConfig), each with its environment fallback. */
+export const ETRACS_CONFIG_KEYS = ["PAYMENT_ORDER_TYPE", "CONNECTION"] as const;
+export type EtracsConfigKey = (typeof ETRACS_CONFIG_KEYS)[number];
+export const ETRACS_CONFIG_ENV: Record<EtracsConfigKey, string> = {
+    PAYMENT_ORDER_TYPE: "ETRACS_PAYMENTORDER_TYPE",
+    CONNECTION: "ETRACS_PAYMENTORDER_CONNECTION",
+};
+/** What ETRACS accepts as a payment order type id or barcode connection. */
+export const CONFIG_VALUE = /^[A-Za-z0-9_.:-]{1,100}$/;
+
+/**
+ * Whether orders of payment can be issued: the gateway, the payment order type and the three item
+ * accounts must be set. The barcode connection may stay empty (the gateway's first allowed one).
+ */
+export function etracsReadiness(m: {
+    gateway: boolean;
+    orderType: string | null;
+    accounts: Partial<Record<EtracsAccountKey, string | null>>;
+}): { ready: boolean; missing: string[] } {
+    const missing: string[] = [];
+    if (!m.gateway) missing.push("Gateway connection");
+    if (!m.orderType?.trim()) missing.push("Payment order type");
+    for (const k of ETRACS_ACCOUNT_KEYS) if (!m.accounts[k]?.trim()) missing.push(ETRACS_ACCOUNT_LABEL[k]);
+    return { ready: missing.length === 0, missing };
+}
+
 /** Past its good-until day the amount has grown (more interest, or the surcharge), so the order is reissued. */
 export function billOutdated(goodUntil: Date, now: Date): boolean {
     return toDateKey(now) > toDateKey(goodUntil);

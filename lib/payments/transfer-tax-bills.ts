@@ -22,6 +22,7 @@ import {
     clip,
     ETRACS_ACCOUNT_ENV,
     ETRACS_ACCOUNT_KEYS,
+    ETRACS_CONFIG_ENV,
     missingAccounts,
     MODE_ONLINE,
     orderIdFromRef,
@@ -53,6 +54,34 @@ export async function etracsAccountCodes(): Promise<Record<EtracsAccountKey, str
     return Object.fromEntries(
         ETRACS_ACCOUNT_KEYS.map((k) => [k, byKey.get(k)?.trim() || process.env[ETRACS_ACCOUNT_ENV[k]]?.trim() || null])
     ) as Record<EtracsAccountKey, string | null>;
+}
+
+export type ConfigSource = "settings" | "env" | "none";
+export interface EtracsConfigValues {
+    orderType: string | null;
+    orderTypeTitle: string | null;
+    connection: string | null;
+    source: { orderType: ConfigSource; connection: ConfigSource };
+}
+
+/** Payment order type and barcode connection: Settings first, then the environment fallback. */
+export async function etracsConfig(): Promise<EtracsConfigValues> {
+    const rows = await prisma.etracsConfig.findMany();
+    const pick = (key: keyof typeof ETRACS_CONFIG_ENV) => {
+        const row = rows.find((r) => r.key === key);
+        const saved = row?.value.trim();
+        if (saved) return { value: saved, title: row!.title ?? null, source: "settings" as const };
+        const env = process.env[ETRACS_CONFIG_ENV[key]]?.trim();
+        return env ? { value: env, title: null, source: "env" as const } : { value: null, title: null, source: "none" as const };
+    };
+    const type = pick("PAYMENT_ORDER_TYPE");
+    const connection = pick("CONNECTION");
+    return {
+        orderType: type.value,
+        orderTypeTitle: type.title,
+        connection: connection.value,
+        source: { orderType: type.source, connection: connection.source },
+    };
 }
 
 /** Thrown when an order we meant to cancel was already paid; the receipt has been recorded. */
@@ -109,8 +138,9 @@ export async function issueBill(transferTaxId: string, actorId: string | null): 
         tax = (await prisma.newTransferTax.findUnique({ where: { id: transferTaxId }, include: { t_transfertaxdetails: true } }))!;
     }
 
-    const typeId = process.env.ETRACS_PAYMENTORDER_TYPE?.trim();
-    if (!typeId) throw new Error("ETRACS_PAYMENTORDER_TYPE is not configured.");
+    const config = await etracsConfig();
+    const typeId = config.orderType;
+    if (!typeId) throw new Error("No ETRACS payment order type set. Set it in Settings → ETRACS payments.");
     const total = Number(tax.t_TotalAmountDue);
     if (!(total > 0)) throw new Error("Nothing to pay on this transaction.");
     const lines = billLines({ total, surcharge: Number(tax.t_TotalSurcharge), interest: Number(tax.t_TotalInterest) }, await etracsAccountCodes());
@@ -131,7 +161,7 @@ export async function issueBill(transferTaxId: string, actorId: string | null): 
     const input = {
         refNo: bill.id,
         typeId,
-        connection: process.env.ETRACS_PAYMENTORDER_CONNECTION?.trim() || undefined,
+        connection: config.connection || undefined,
         payer: {
             name: payerName(tax.t_transfertaxdetails.map((d) => d.nt_transferee)),
             address: clip(process.env.LGU_ADDRESS?.trim() || "Tagbilaran City, Bohol", 300),

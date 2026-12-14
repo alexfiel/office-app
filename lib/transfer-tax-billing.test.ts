@@ -5,6 +5,7 @@ import {
     billLines,
     billOutdated,
     decideOrderUpdate,
+    etracsReadiness,
     etracsSyncSchedule,
     missingAccounts,
     orderIdFromRef,
@@ -143,5 +144,18 @@ describe("webhook signature", () => {
         assert.equal(verifyWebhook(h(sign("msg_1", ts, body)), body + " "), false);
         assert.equal(verifyWebhook(h(sign("msg_1", ts - 3600, body), ts - 3600), body), false);
         delete process.env.GATEWAY_WEBHOOK_SECRET;
+    });
+});
+
+describe("etracsReadiness", () => {
+    it("ready when the gateway, order type and all three accounts are set", () => {
+        assert.deepEqual(etracsReadiness({ gateway: true, orderType: "PO-TT", accounts: codes }), { ready: true, missing: [] });
+    });
+    it("lists what is missing, in order; the connection is never required", () => {
+        const r = etracsReadiness({ gateway: false, orderType: null, accounts: { ...codes, INTEREST: null } });
+        assert.deepEqual(r, { ready: false, missing: ["Gateway connection", "Payment order type", "Interest (2% a month)"] });
+    });
+    it("a blank order type counts as missing", () => {
+        assert.deepEqual(etracsReadiness({ gateway: true, orderType: "  ", accounts: codes }).missing, ["Payment order type"]);
     });
 });
