@@ -20,7 +20,7 @@ Object.assign(process.env, {
 
 async function main() {
     const { prisma } = await import(`${OA}/lib/prisma`);
-    const [{ db }] = await prisma.$queryRawUnsafe<{ db: string }[]>("select current_database() as db");
+    const [{ db }] = (await prisma.$queryRawUnsafe("select current_database() as db")) as { db: string }[];
     if (db !== "office_app_e2e") throw new Error(`REFUSING: connected to ${db}, not office_app_e2e`);
     console.log(`database: ${db}`);
 
@@ -80,7 +80,7 @@ async function main() {
     const acct = await gateway.itemAccount("588-001");
     check("item account lookup through the gateway (Settings check)", acct?.title === "Franchise Fee", acct);
     const search = await gateway.searchItemAccounts("permit");
-    check("item account search through the gateway", search.some((a) => a.code === "588-002"), search);
+    check("item account search through the gateway", search.some((a: { code: string }) => a.code === "588-002"), search);
     const wh = await gateway.createWebhook("http://127.0.0.2:18192/api/webhooks/etracs");
     process.env.GATEWAY_WEBHOOK_SECRET = wh.secret;
     check("webhook registered, signing secret returned", wh.secret?.startsWith("whsec_"), wh);
