@@ -54,7 +54,7 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
                 token.id = user.id;
                 token.role = (user as any).role;
                 token.designation = (user as any).designation;
-                token.mustChangePassword = (user as any).mustChangePassword ?? false;
+                token.mustChangePassword = (user as { mustChangePassword?: boolean }).mustChangePassword ?? false;
                 token.checkedAt = Date.now();
                 return token;
             }
@@ -79,7 +79,7 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
                 session.user.id = token.id as string;
                 (session.user as any).role = token.role;
                 (session.user as any).designation = token.designation;
-                (session.user as any).mustChangePassword = token.mustChangePassword ?? false;
+                Object.assign(session.user, { mustChangePassword: token.mustChangePassword === true });
             }
             return session;
         }
