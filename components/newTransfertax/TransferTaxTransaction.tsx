@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Calculator, ArrowRight, ArrowLeft, Building2, UserCircle2, CheckSquare } from "lucide-react";
 import { toast } from "sonner";
+import { computePropertyShare, parseShare, propertyInputError } from "@/lib/transfer-tax-compute";
 import { RealPropertyInfo } from "@/lib/types/property";
 import { Checkbox } from "@/components/ui/checkbox";
 import { transferTaxStorage } from "@/lib/transfertax-storage";
@@ -38,7 +39,9 @@ type EjsData = {
     adjudicationType?: "Whole" | "Portion" | "";
     portionType?: "Percent" | "Area" | "";
     percentShare?: number;
-    saleScope?: "Whole" | "Portion" | "";
+    saleScope?: "Whole" | "Portion" | "Share" | "";
+    /** Share sold in a "Share" sale, as typed: "1/3", "50%" or "0.5". */
+    shareFraction?: string;
 };
 
 export function TransferTaxTransaction() {
@@ -121,7 +124,10 @@ export function TransferTaxTransaction() {
         } else if (cart.length > 0) {
             const allOwners = new Set<string>();
             cart.forEach(p => {
-                parseOwners(p.owner).forEach(o => allOwners.add(o));
+                const pData = propertyEjsData[p.id];
+                // In a share sale only the selected co-owners are vendors.
+                const owners = isSaleType && pData?.saleScope === "Share" ? pData.selectedOwners : parseOwners(p.owner);
+                owners.forEach(o => allOwners.add(o));
             });
             const distinctOwners = Array.from(allOwners);
             // Only auto-populate if we haven't typed anything yet, or if we want to force it
@@ -129,7 +135,7 @@ export function TransferTaxTransaction() {
             // eslint-disable-next-line
             setTransferor(distinctOwners.join(", "));
         }
-    }, [propertyEjsData, isEjsType, cart]);
+    }, [propertyEjsData, isEjsType, isSaleType, cart]);
 
     const handleNext = () => {
         if (!transferee || !transferor || !transactionType || (transactionType === "Sale" && !considerationValue)) {
@@ -137,14 +143,11 @@ export function TransferTaxTransaction() {
             return;
         }
 
-        if (transactionType === "Sale") {
-            const missingScope = cart.some(property => {
-                const pData = propertyEjsData[property.id];
-                return !pData || !pData.saleScope;
-            });
-
-            if (missingScope) {
-                toast.error("Please select a Sale Scope (Whole or Portion) for all properties to proceed.");
+        // Same checks as the server: exchanged/partitioned/sold area, sale scope and share sold.
+        for (const property of cart) {
+            const error = propertyInputError(transactionType, property, propertyEjsData[property.id]);
+            if (error) {
+                toast.error(error);
                 return;
             }
         }
@@ -169,64 +172,10 @@ export function TransferTaxTransaction() {
         router.push("/newTransferTax/search-property");
     };
 
-    const totalMarketValue = cart.reduce((acc, property) => {
-        const pData = propertyEjsData[property.id];
-        let displayValue = Number(property.marketValue);
-
-        if (isEjsType && pData) {
-            const totalOwners = pData.parsedOwners.length;
-            const selectedCount = pData.selectedOwners.length;
-            if (totalOwners > 0 && selectedCount > 0) {
-                displayValue = (displayValue / totalOwners) * selectedCount;
-            } else if (totalOwners > 0) {
-                displayValue = 0;
-            }
-        } else if (isPartitionOrExchangeType && pData) {
-            const suppliedArea = pData.suppliedArea || 0;
-            const originalArea = Number(property.area) || 1;
-            if (suppliedArea > 0) {
-                displayValue = (displayValue / originalArea) * suppliedArea;
-            } else {
-                displayValue = 0;
-            }
-        } else if (isAdjudicationType && pData) {
-            if (pData.adjudicationType === "Whole") {
-                // Keep 100% displayValue
-            } else if (pData.adjudicationType === "Portion") {
-                if (pData.portionType === "Percent") {
-                    const pct = pData.percentShare || 0;
-                    displayValue = displayValue * (pct / 100);
-                } else if (pData.portionType === "Area") {
-                    const suppliedArea = pData.suppliedArea || 0;
-                    const originalArea = Number(property.area) || 1;
-                    if (suppliedArea > 0) {
-                        displayValue = (displayValue / originalArea) * suppliedArea;
-                    } else {
-                        displayValue = 0;
-                    }
-                } else {
-                    displayValue = 0;
-                }
-            } else {
-                displayValue = 0;
-            }
-        } else if (isSaleType && pData) {
-            if (pData.saleScope === "Whole") {
-                // Keep 100% displayValue
-            } else if (pData.saleScope === "Portion") {
-                const suppliedArea = pData.suppliedArea || 0;
-                const originalArea = Number(property.area) || 1;
-                if (suppliedArea > 0) {
-                    displayValue = (displayValue / originalArea) * suppliedArea;
-                } else {
-                    displayValue = 0;
-                }
-            } else {
-                displayValue = 0;
-            }
-        }
-        return acc + displayValue;
-    }, 0);
+    // Same share rules as the computation and the server.
+    const shareValue = (property: RealPropertyInfo) =>
+        computePropertyShare(property, transactionType, propertyEjsData[property.id]).marketValue;
+    const totalMarketValue = cart.reduce((acc, property) => acc + shareValue(property), 0);
 
     return (
         <div className="max-w-4xl mx-auto py-8 px-4 sm:px-6">
@@ -260,60 +209,7 @@ export function TransferTaxTransaction() {
                         <div className="grid gap-3">
                             {cart.map((property) => {
                                 const pData = propertyEjsData[property.id];
-                                let displayValue = Number(property.marketValue);
-
-                                if (isEjsType && pData) {
-                                    const totalOwners = pData.parsedOwners.length;
-                                    const selectedCount = pData.selectedOwners.length;
-                                    if (totalOwners > 0 && selectedCount > 0) {
-                                        displayValue = (displayValue / totalOwners) * selectedCount;
-                                    } else if (totalOwners > 0) {
-                                        displayValue = 0; // Or keep original? The spec implies fraction based on selected
-                                    }
-                                } else if (isPartitionOrExchangeType && pData) {
-                                    const suppliedArea = pData.suppliedArea || 0;
-                                    const originalArea = Number(property.area) || 1;
-                                    if (suppliedArea > 0) {
-                                        displayValue = (displayValue / originalArea) * suppliedArea;
-                                    } else {
-                                        displayValue = 0;
-                                    }
-                                } else if (isAdjudicationType && pData) {
-                                    if (pData.adjudicationType === "Whole") {
-                                        // Keep 100% displayValue
-                                    } else if (pData.adjudicationType === "Portion") {
-                                        if (pData.portionType === "Percent") {
-                                            const pct = pData.percentShare || 0;
-                                            displayValue = displayValue * (pct / 100);
-                                        } else if (pData.portionType === "Area") {
-                                            const suppliedArea = pData.suppliedArea || 0;
-                                            const originalArea = Number(property.area) || 1;
-                                            if (suppliedArea > 0) {
-                                                displayValue = (displayValue / originalArea) * suppliedArea;
-                                            } else {
-                                                displayValue = 0;
-                                            }
-                                        } else {
-                                            displayValue = 0;
-                                        }
-                                    } else {
-                                        displayValue = 0;
-                                    }
-                                } else if (isSaleType && pData) {
-                                    if (pData.saleScope === "Whole") {
-                                        // Keep 100% displayValue
-                                    } else if (pData.saleScope === "Portion") {
-                                        const suppliedArea = pData.suppliedArea || 0;
-                                        const originalArea = Number(property.area) || 1;
-                                        if (suppliedArea > 0) {
-                                            displayValue = (displayValue / originalArea) * suppliedArea;
-                                        } else {
-                                            displayValue = 0;
-                                        }
-                                    } else {
-                                        displayValue = 0;
-                                    }
-                                }
+                                const displayValue = shareValue(property);
 
                                 return (
                                     <div key={property.id} className="flex flex-col gap-4 p-4 border border-border rounded-xl bg-muted/50">
@@ -393,11 +289,15 @@ export function TransferTaxTransaction() {
                                         {isPartitionOrExchangeType && pData && (
                                             <div className="mt-2 pt-4 border-t border-border/60 animate-in fade-in duration-300 grid grid-cols-1 sm:grid-cols-2 gap-4">
                                                 <div className="space-y-2">
-                                                    <Label htmlFor={`area-${property.id}`} className="text-sm font-medium text-muted-foreground">Supplied Area (sq.m.)</Label>
+                                                    <Label htmlFor={`area-${property.id}`} className="text-sm font-medium text-muted-foreground">
+                                                        {transactionType === "Exchange" ? "Exchanged Area (sq.m.) *" : "Partitioned Area (sq.m.) *"}
+                                                    </Label>
                                                     <Input
                                                         id={`area-${property.id}`}
                                                         type="number"
                                                         min="0"
+                                                        max={Number(property.area) || undefined}
+                                                        required
                                                         step="0.01"
                                                         placeholder={`Max: ${property.area}`}
                                                         value={pData.suppliedArea || ""}
@@ -481,7 +381,7 @@ export function TransferTaxTransaction() {
                                                                             portionType: val,
                                                                             suppliedArea: 0,
                                                                             percentShare: 0,
-                                                                            newLotNumber: val === "Area" ? property.lotNumber || "" : ""
+                                                                            newLotNumber: ""
                                                                         }
                                                                     }));
                                                                 }}
@@ -490,7 +390,7 @@ export function TransferTaxTransaction() {
                                                                     <SelectValue placeholder="Select Type" />
                                                                 </SelectTrigger>
                                                                 <SelectContent>
-                                                                    <SelectItem value="Percent">Percent Share</SelectItem>
+                                                                    <SelectItem value="Percent">Percent Share (undivided)</SelectItem>
                                                                     <SelectItem value="Area">Area</SelectItem>
                                                                 </SelectContent>
                                                             </Select>
@@ -498,7 +398,7 @@ export function TransferTaxTransaction() {
 
                                                         {pData.portionType === "Percent" && (
                                                             <div className="flex-1 space-y-2">
-                                                                <Label className="text-sm font-medium text-muted-foreground">Percent Share (%)</Label>
+                                                                <Label className="text-sm font-medium text-muted-foreground">Percent Share (%) *</Label>
                                                                 <Input
                                                                     type="number"
                                                                     min="0"
@@ -518,6 +418,9 @@ export function TransferTaxTransaction() {
                                                                     }}
                                                                     className="bg-card"
                                                                 />
+                                                                <p className="text-xs text-muted-foreground">
+                                                                    An undivided share: the lot is not subdivided. The heir is added as a co-owner.
+                                                                </p>
                                                             </div>
                                                         )}
 
@@ -576,14 +479,16 @@ export function TransferTaxTransaction() {
                                                         <Label className="text-sm font-medium text-muted-foreground">Sale Scope</Label>
                                                         <Select
                                                             value={pData.saleScope || ""}
-                                                            onValueChange={(val: "Whole" | "Portion") => {
+                                                            onValueChange={(val: "Whole" | "Portion" | "Share") => {
                                                                 setPropertyEjsData(prev => ({
                                                                     ...prev,
                                                                     [property.id]: {
                                                                         ...prev[property.id],
                                                                         saleScope: val,
                                                                         suppliedArea: 0,
-                                                                        newLotNumber: val === "Portion" ? property.lotNumber || "" : ""
+                                                                        newLotNumber: "",
+                                                                        selectedOwners: [],
+                                                                        shareFraction: ""
                                                                     }
                                                                 }));
                                                             }}
@@ -593,7 +498,8 @@ export function TransferTaxTransaction() {
                                                             </SelectTrigger>
                                                             <SelectContent>
                                                                 <SelectItem value="Whole">Whole</SelectItem>
-                                                                <SelectItem value="Portion">Portion</SelectItem>
+                                                                <SelectItem value="Portion">Portion (part of the area)</SelectItem>
+                                                                <SelectItem value="Share">Share (a co-owner&apos;s undivided share)</SelectItem>
                                                             </SelectContent>
                                                         </Select>
                                                     </div>
@@ -602,7 +508,7 @@ export function TransferTaxTransaction() {
                                                 {pData.saleScope === "Portion" && (
                                                     <div className="flex flex-col sm:flex-row gap-4 p-4 border border-emerald-100 bg-emerald-50/30 rounded-lg">
                                                         <div className="flex-1 space-y-2">
-                                                            <Label className="text-sm font-medium text-muted-foreground">Sale Area (sq.m.)</Label>
+                                                            <Label className="text-sm font-medium text-muted-foreground">Sale Area (sq.m.) *</Label>
                                                             <Input
                                                                 type="number"
                                                                 min="0"
@@ -639,6 +545,66 @@ export function TransferTaxTransaction() {
                                                                 }}
                                                                 className="bg-card"
                                                             />
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                {pData.saleScope === "Share" && (
+                                                    <div className="space-y-4 p-4 border border-emerald-100 bg-emerald-50/30 rounded-lg">
+                                                        <div>
+                                                            <p className="text-sm font-semibold text-foreground">Co-owner(s) selling their share (vendors) *</p>
+                                                            <p className="text-xs text-muted-foreground mt-0.5">
+                                                                They are removed from the owner list and the vendee is added. The lot is not subdivided.
+                                                            </p>
+                                                        </div>
+                                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                            {pData.parsedOwners.map((ownerName, idx) => (
+                                                                <div key={idx} className="flex items-center space-x-2 bg-card p-2 rounded-md border border-border">
+                                                                    <Checkbox
+                                                                        id={`${property.id}-vendor-${idx}`}
+                                                                        checked={pData.selectedOwners.includes(ownerName)}
+                                                                        onCheckedChange={(checked) => {
+                                                                            setPropertyEjsData(prev => {
+                                                                                const curr = prev[property.id];
+                                                                                const nextSelected = checked
+                                                                                    ? [...curr.selectedOwners, ownerName]
+                                                                                    : curr.selectedOwners.filter(n => n !== ownerName);
+                                                                                // Default to equal shares per owner; staff change it when the deed says otherwise.
+                                                                                const shareFraction = nextSelected.length > 0 ? `${nextSelected.length}/${curr.parsedOwners.length}` : "";
+                                                                                return { ...prev, [property.id]: { ...curr, selectedOwners: nextSelected, shareFraction } };
+                                                                            });
+                                                                        }}
+                                                                    />
+                                                                    <label htmlFor={`${property.id}-vendor-${idx}`} className="text-sm font-medium leading-tight cursor-pointer flex-1">
+                                                                        {ownerName}
+                                                                    </label>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                        <div className="flex flex-col sm:flex-row gap-4 sm:items-end">
+                                                            <div className="flex-1 space-y-2">
+                                                                <Label htmlFor={`share-${property.id}`} className="text-sm font-medium text-muted-foreground">Share sold *</Label>
+                                                                <Input
+                                                                    id={`share-${property.id}`}
+                                                                    type="text"
+                                                                    inputMode="decimal"
+                                                                    placeholder="e.g. 1/3, 50% or 0.5"
+                                                                    value={pData.shareFraction || ""}
+                                                                    onChange={(e) => {
+                                                                        const val = e.target.value;
+                                                                        setPropertyEjsData(prev => ({
+                                                                            ...prev,
+                                                                            [property.id]: { ...prev[property.id], shareFraction: val }
+                                                                        }));
+                                                                    }}
+                                                                    className="bg-card"
+                                                                />
+                                                            </div>
+                                                            <p className="flex-1 text-xs text-muted-foreground pb-2">
+                                                                {parseShare(pData.shareFraction) > 0
+                                                                    ? `${(Math.min(parseShare(pData.shareFraction), 1) * 100).toLocaleString(undefined, { maximumFractionDigits: 4 })}% of the property, about ${(Number(property.area) * Math.min(parseShare(pData.shareFraction), 1)).toLocaleString(undefined, { maximumFractionDigits: 2 })} sq.m. Defaults to an equal share per owner.`
+                                                                    : "Defaults to an equal share per owner; change it if the deed states a different share."}
+                                                            </p>
                                                         </div>
                                                     </div>
                                                 )}

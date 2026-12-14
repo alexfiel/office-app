@@ -7,7 +7,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { uploadFile } from "@/lib/upload/upload-action";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Trash2, Edit, FileText, RefreshCw, ChevronLeft, ChevronRight, Search, Paperclip, Loader2, Receipt, Ban, ShieldCheck, MoreHorizontal, Plus, X } from "lucide-react";
+import { Trash2, Edit, FileText, RefreshCw, ChevronLeft, ChevronRight, Search, Paperclip, Loader2, Receipt, Ban, ShieldCheck, MoreHorizontal, Plus, X, FilePenLine, Barcode, ScanSearch } from "lucide-react";
+import { checkEtracsPayment, issueOrderOfPayment } from "@/lib/actions/etracs-actions";
+import { paymentNote } from "@/lib/transfer-tax-billing";
 import { toast } from "sonner";
 import {
     AlertDialog,
@@ -44,10 +46,11 @@ import {
 import { PageHeader, PageShell } from "@/components/page-shell";
 import { TransferTaxListTabs } from "@/components/transfer-tax-list-tabs";
 import { TransferTaxEditDialog } from "./TransferTaxEditDialog";
+import { NotarialCorrectionDialog } from "./NotarialCorrectionDialog";
 import { TransferTaxPaymentDialog } from "./TransferTaxPaymentDialog";
 import { TransferTaxApprovalDialog } from "./TransferTaxApprovalDialog";
 
-export function TransferTaxListClient({ user }: { user: any }) {
+export function TransferTaxListClient({ user, paymentProvider = "manual" }: { user: any; paymentProvider?: "etracs" | "manual" }) {
     const router = useRouter();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const [taxes, setTaxes] = useState<any[]>([]);
@@ -59,6 +62,7 @@ export function TransferTaxListClient({ user }: { user: any }) {
     const [recomputingId, setRecomputingId] = useState<string | null>(null);
     const [isRecomputingId, setIsRecomputingId] = useState<string | null>(null);
     const [editingTax, setEditingTax] = useState<any | null>(null);
+    const [correctingNotarialId, setCorrectingNotarialId] = useState<string | null>(null);
     const [paymentTax, setPaymentTax] = useState<any | null>(null);
     const [approvingTax, setApprovingTax] = useState<any | null>(null);
     const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -251,6 +255,47 @@ export function TransferTaxListClient({ user }: { user: any }) {
         }
     };
 
+    // ETRACS: ask about the order now, or issue (reissue) the order of payment.
+    const [etracsBusyId, setEtracsBusyId] = useState<string | null>(null);
+    const runEtracs = async (id: string, kind: "check" | "issue") => {
+        setEtracsBusyId(id);
+        try {
+            const res = kind === "check" ? await checkEtracsPayment(id) : await issueOrderOfPayment(id);
+            if (res.error) toast.error(res.error);
+            else {
+                toast.success(res.message);
+                loadTaxes();
+            }
+        } catch {
+            toast.error("Could not reach ETRACS.");
+        } finally {
+            setEtracsBusyId(null);
+        }
+    };
+    const latestBill = (tax: any) => tax.bills?.[0] ?? null;
+    const etracs = paymentProvider === "etracs";
+    // With ETRACS, receipts come from the cashier's system; manual capture is the administrator's fallback.
+    const canCapture = !etracs || user.role === "ADMIN";
+
+    const paymentLine = (tax: any) => {
+        const note = paymentNote(latestBill(tax), tax.t_status, paymentProvider);
+        if (!note) return null;
+        return (
+            <div
+                className={cn(
+                    "mt-1 text-xs",
+                    note.tone === "warn" && "text-amber-700 dark:text-amber-400",
+                    note.tone === "ok" && "text-emerald-700 dark:text-emerald-400",
+                    note.tone === "info" && "text-muted-foreground"
+                )}
+                title={note.detail}
+            >
+                {note.label}
+                {note.detail && note.tone === "info" && <span className="ml-1 font-mono">{note.detail}</span>}
+            </div>
+        );
+    };
+
     const handleRecompute = async (id: string) => {
         setRecomputingId(id);
         try {
@@ -259,6 +304,7 @@ export function TransferTaxListClient({ user }: { user: any }) {
                 toast.error(res.error);
             } else {
                 toast.success("Transaction recomputed successfully! Penalties and dates updated.");
+                if (res.warning) toast.warning(res.warning);
                 loadTaxes();
             }
         } catch (error) {
@@ -293,6 +339,14 @@ export function TransferTaxListClient({ user }: { user: any }) {
     const primaryButton = (tax: any, className?: string) => {
         const status = statusOf(tax.t_status);
         const action = primaryAction(status);
+        if (action === "pay" && !canCapture) {
+            const pending = latestBill(tax)?.status === "PENDING";
+            return (
+                <Button size="sm" variant="outline" className={className} disabled={etracsBusyId === tax.id} onClick={() => runEtracs(tax.id, pending ? "check" : "issue")}>
+                    {etracsBusyId === tax.id ? <Loader2 className="animate-spin" /> : pending ? <ScanSearch /> : <Barcode />} {pending ? "Check ETRACS" : "Issue order"}
+                </Button>
+            );
+        }
         if (action === "pay") {
             return (
                 <Button size="sm" className={className} onClick={() => setPaymentTax(tax)}>
@@ -322,23 +376,40 @@ export function TransferTaxListClient({ user }: { user: any }) {
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="icon" className="size-9 shrink-0" aria-label={`More actions for ${tax.t_controlNumber}`}>
-                        {uploadingDocId === tax.t_NotarialId || recomputingId === tax.id ? <Loader2 className="animate-spin" /> : <MoreHorizontal />}
+                        {uploadingDocId === tax.t_NotarialId || recomputingId === tax.id || etracsBusyId === tax.id ? <Loader2 className="animate-spin" /> : <MoreHorizontal />}
                     </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuContent align="end" className="w-60">
                     <DropdownMenuItem onClick={() => handleViewComputation(tax)}>
                         <FileText /> Open computation
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => setApprovingTax(tax)}>
                         <ShieldCheck /> {canApprove ? "Review & approve" : "Assessment details"}
                     </DropdownMenuItem>
-                    {can.pay && (
+                    {can.pay && etracs && (
+                        <DropdownMenuItem onClick={() => runEtracs(tax.id, "issue")} disabled={etracsBusyId === tax.id || latestBill(tax)?.status === "PENDING"}>
+                            <Barcode /> Issue order of payment
+                        </DropdownMenuItem>
+                    )}
+                    {latestBill(tax)?.externalRef && (
+                        <DropdownMenuItem onClick={() => runEtracs(tax.id, "check")} disabled={etracsBusyId === tax.id}>
+                            <ScanSearch /> Check ETRACS
+                        </DropdownMenuItem>
+                    )}
+                    {can.pay && canCapture && (
                         <DropdownMenuItem onClick={() => setPaymentTax(tax)}>
-                            <Receipt /> Record payment
+                            <Receipt /> {etracs ? "Record payment manually" : "Record payment"}
                         </DropdownMenuItem>
                     )}
                     <DropdownMenuItem onClick={() => openAttachment(tax)} disabled={uploadingDocId === tax.t_NotarialId}>
                         <Paperclip /> {hasFile ? "View attachment" : "Upload attachment (PDF)"}
+                    </DropdownMenuItem>
+                    {/* The computation's creator corrects its document; admins can override. The server checks too. */}
+                    <DropdownMenuItem
+                        onClick={() => setCorrectingNotarialId(tax.t_NotarialId)}
+                        disabled={!tax.t_NotarialId || !(user.role === "ADMIN" || tax.t_userId === user.id || tax.notarialDocument?.userId === user.id)}
+                    >
+                        <FilePenLine /> Correct document details
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => handleRecompute(tax.id)} disabled={!can.recompute || recomputingId === tax.id}>
                         <RefreshCw /> Recompute penalties
@@ -490,7 +561,10 @@ export function TransferTaxListClient({ user }: { user: any }) {
                                                     <div className="truncate text-xs text-muted-foreground">{tax.notarialDocument.documentName}</div>
                                                 )}
                                             </button>
-                                            <StatusPill status={status} />
+                                            <div className="text-right">
+                                                <StatusPill status={status} />
+                                                {paymentLine(tax)}
+                                            </div>
                                         </div>
                                         <div className="mt-3 flex items-end justify-between gap-3">
                                             <div className="text-xs text-muted-foreground">
@@ -547,7 +621,7 @@ export function TransferTaxListClient({ user }: { user: any }) {
                                                     <div>{format(new Date(tax.t_DateCompute), "MMM d, yyyy")}</div>
                                                     <div className="text-xs">Valid until {validUntil(tax)}</div>
                                                 </td>
-                                                <td className="px-3 py-3"><StatusPill status={status} /></td>
+                                                <td className="px-3 py-3"><StatusPill status={status} />{paymentLine(tax)}</td>
                                                 <td className={cn("whitespace-nowrap px-3 py-3 text-right font-medium tabular-nums", status === "voided" && "line-through")}>
                                                     {formatPeso(Number(tax.t_TotalAmountDue))}
                                                 </td>
@@ -683,6 +757,12 @@ export function TransferTaxListClient({ user }: { user: any }) {
                         </DialogContent>
                     </Dialog>
 
+                    <NotarialCorrectionDialog
+                        notarialId={correctingNotarialId}
+                        open={!!correctingNotarialId}
+                        onOpenChange={(open) => !open && setCorrectingNotarialId(null)}
+                        onSaved={() => loadTaxes()}
+                    />
                     <TransferTaxEditDialog 
                         open={!!editingTax} 
                         onOpenChange={(open) => !open && setEditingTax(null)}

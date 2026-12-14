@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { TransferTaxListClient } from "@/components/newTransfertax/TransferTaxListClient";
+import { paymentProvider } from "@/lib/payments/transfer-tax-bills";
 
 export default async function ViewTransferTaxListPage() {
     const session = await auth();
@@ -10,6 +11,7 @@ export default async function ViewTransferTaxListPage() {
     }
 
     const user = {
+        id: session.user.id || "",
         name: session.user.name || "User",
         email: session.user.email || "",
         avatar: "",
@@ -19,5 +21,5 @@ export default async function ViewTransferTaxListPage() {
         designation: (session.user as any).designation || "DESIGNATION",
     };
 
-    return <TransferTaxListClient user={user} />;
+    return <TransferTaxListClient user={user} paymentProvider={paymentProvider()} />;
 }

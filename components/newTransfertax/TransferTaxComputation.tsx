@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/button";
 import { FileText, Calculator, ArrowLeft, ArrowRight, Save, CalendarDays, Receipt } from "lucide-react";
 import { toast } from "sonner";
 import { saveTransferTaxTransaction } from "@/lib/actions/transfertax-actions";
-import { calculateTaxPenalties } from "@/lib/tax-utils";
+import { allocate, computeGroup, computePropertyShare } from "@/lib/transfer-tax-compute";
+import { getHolidayRules } from "@/lib/actions/holiday-actions";
+import type { HolidayRule } from "@/lib/working-days";
 import { transferTaxStorage } from "@/lib/transfertax-storage";
 import {
     AlertDialog,
@@ -20,11 +22,6 @@ import {
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-const LOCAL_TAX_RATE = 0.0075; // 0.75%
-const SURCHARGE_RATE = 0.25; // 25%
-const INTEREST_RATE_PER_MONTH = 0.02; // 2%
-const MAX_INTEREST_MONTHS = 36;
-const GRACE_PERIOD_DAYS = 60;
 
 export function TransferTaxComputation() {
     const router = useRouter();
@@ -37,6 +34,16 @@ export function TransferTaxComputation() {
 
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [showNextTxDialog, setShowNextTxDialog] = useState(false);
+    const [holidays, setHolidays] = useState<HolidayRule[] | null>(null);
+
+    useEffect(() => {
+        getHolidayRules()
+            .then(setHolidays)
+            .catch(() => {
+                toast.error("Could not load holidays; due dates count weekends only.");
+                setHolidays([]);
+            });
+    }, []);
 
     useEffect(() => {
         // Load Document
@@ -70,78 +77,24 @@ export function TransferTaxComputation() {
         }
     }, [router]);
 
-    if (!documentData || !transactionData || !cart.length) {
+    if (!documentData || !transactionData || !cart.length || !holidays) {
         return <div className="flex justify-center p-12"><div className="animate-pulse flex items-center gap-2"><Calculator className="w-5 h-5 text-muted-foreground" /> <span className="text-muted-foreground">Loading Computation...</span></div></div>;
     }
 
-    // Determine Total Market Value from cart and EJS data
-    const totalMarketValue = cart.reduce((acc, property) => {
-        const pData = transactionData.propertyEjsData?.[property.id];
-        const isEjsType = ["Extrajudicial Settlement", "Donation", "Waiver of Rights"].includes(transactionData.transactionType);
-        const isPartitionOrExchangeType = transactionData.transactionType === "Partition" || transactionData.transactionType === "Exchange";
-        const isAdjudicationType = transactionData.transactionType === "Adjudication";
-        
-        let displayValue = Number(property.marketValue);
-        let finalArea = Number(property.area) || 0;
-
-        if (isEjsType && pData) {
-            const totalOwners = pData.parsedOwners.length;
-            const selectedCount = pData.selectedOwners.length;
-            if (totalOwners > 0 && selectedCount > 0) {
-                displayValue = (displayValue / totalOwners) * selectedCount;
-            } else if (totalOwners > 0) {
-                displayValue = 0;
-            }
-        } else if (isPartitionOrExchangeType && pData) {
-            const suppliedArea = pData.suppliedArea || 0;
-            if (suppliedArea > 0 && finalArea > 0) {
-                displayValue = (displayValue / finalArea) * suppliedArea;
-            } else {
-                displayValue = 0;
-            }
-        } else if (isAdjudicationType && pData) {
-            if (pData.adjudicationType === "Whole") {
-                // keep 100%
-            } else if (pData.adjudicationType === "Portion") {
-                if (pData.portionType === "Percent") {
-                    const pct = pData.percentShare || 0;
-                    displayValue = displayValue * (pct / 100);
-                } else if (pData.portionType === "Area") {
-                    const suppliedArea = pData.suppliedArea || 0;
-                    if (suppliedArea > 0 && finalArea > 0) {
-                        displayValue = (displayValue / finalArea) * suppliedArea;
-                    } else {
-                        displayValue = 0;
-                    }
-                } else {
-                    displayValue = 0;
-                }
-            } else {
-                displayValue = 0;
-            }
-        } else if (transactionData.transactionType === "Sale" && pData) {
-            if (pData.saleScope === "Whole") {
-                // keep 100%
-            } else if (pData.saleScope === "Portion") {
-                const suppliedArea = pData.suppliedArea || 0;
-                if (suppliedArea > 0 && finalArea > 0) {
-                    displayValue = (displayValue / finalArea) * suppliedArea;
-                } else {
-                    displayValue = 0;
-                }
-            } else {
-                displayValue = 0;
-            }
-        }
-        return acc + displayValue;
-    }, 0);
-
-    const considerationValue = transactionData.transactionType === "Sale" ? transactionData.considerationValue : 0;
-    const taxBase = Math.max(totalMarketValue, considerationValue);
-    const taxDue = Math.max(taxBase * LOCAL_TAX_RATE, 500);
-
-    const penaltyResult = calculateTaxPenalties(taxDue, documentData.notarialDate);
-    const { daysElapsed, surcharge, interest, totalAmountDue, validityDate: validityDateStr } = penaltyResult;
+    // Same calculator as the server: shares per property, consideration split by market value,
+    // tax base = max(total MV, consideration), ₱500 minimum once, penalties with holiday-aware due dates.
+    const shares = cart.map((property) =>
+        computePropertyShare(property, transactionData.transactionType, transactionData.propertyEjsData?.[property.id])
+    );
+    const considerationValue = transactionData.transactionType === "Sale" ? Number(transactionData.considerationValue) || 0 : 0;
+    const considerations = allocate(considerationValue, shares.map((s) => s.marketValue));
+    const group = computeGroup(
+        shares.map((s, i) => ({ marketValue: s.marketValue, consideration: considerations[i] })),
+        { notarialDate: documentData.notarialDate, holidays }
+    );
+    const { totalMarketValue, taxBase, basicTaxDue: taxDue, daysElapsed, surcharge, interest, totalAmountDue, validityDate: validityDateStr } = group;
+    // Past due only once the (weekend/holiday-adjusted) 60-day deadline has passed.
+    const isPastDue = surcharge > 0;
 
     const handleSaveTransaction = async () => {
         setIsSubmitting(true);
@@ -291,18 +244,24 @@ export function TransferTaxComputation() {
                                     </div>
                                     <div className="grid grid-cols-3">
                                         <dt className="text-muted-foreground col-span-1">Elapsed:</dt>
-                                        <dd className={`font-semibold col-span-2 text-right ${daysElapsed > GRACE_PERIOD_DAYS ? 'text-red-600' : 'text-emerald-600'}`}>
+                                        <dd className={`font-semibold col-span-2 text-right ${isPastDue ? 'text-red-600' : 'text-emerald-600'}`}>
                                             {daysElapsed} Days
                                         </dd>
                                     </div>
                                     <div className="grid grid-cols-3">
                                         <dt className="text-muted-foreground col-span-1">Status:</dt>
                                         <dd className="font-semibold col-span-2 text-right flex justify-end">
-                                            {daysElapsed > GRACE_PERIOD_DAYS ? (
+                                            {isPastDue ? (
                                                 <span className="bg-red-100 text-red-700 px-2 py-0.5 rounded text-xs">Past Due</span>
                                             ) : (
                                                 <span className="bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded text-xs">On Time</span>
                                             )}
+                                        </dd>
+                                    </div>
+                                    <div className="grid grid-cols-3">
+                                        <dt className="text-muted-foreground col-span-1">Valid until:</dt>
+                                        <dd className="font-semibold text-foreground col-span-2 text-right" title="Moved to the next working day when it falls on a weekend or holiday">
+                                            {validityDateStr}
                                         </dd>
                                     </div>
                                 </dl>
@@ -340,14 +299,14 @@ export function TransferTaxComputation() {
                                 </div>
 
                                 <div className="flex justify-between items-center py-2">
-                                    <span className="text-muted-foreground font-medium">Surcharge <span className="text-xs text-muted-foreground ml-1">{daysElapsed > GRACE_PERIOD_DAYS ? "(25%)" : "(0%)"}</span></span>
+                                    <span className="text-muted-foreground font-medium">Surcharge <span className="text-xs text-muted-foreground ml-1">{isPastDue ? "(25%)" : "(0%)"}</span></span>
                                     <span className={`font-semibold ${surcharge > 0 ? 'text-red-600' : 'text-foreground'}`}>
                                         ₱{surcharge.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                     </span>
                                 </div>
 
                                 <div className="flex justify-between items-center py-2">
-                                    <span className="text-muted-foreground font-medium">Interest <span className="text-xs text-muted-foreground ml-1">{daysElapsed > GRACE_PERIOD_DAYS ? "(2% / mo)" : "(0%)"}</span></span>
+                                    <span className="text-muted-foreground font-medium">Interest <span className="text-xs text-muted-foreground ml-1">{interest > 0 ? "(2% / mo)" : "(0%)"}</span></span>
                                     <span className={`font-semibold ${interest > 0 ? 'text-red-600' : 'text-foreground'}`}>
                                         ₱{interest.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                     </span>

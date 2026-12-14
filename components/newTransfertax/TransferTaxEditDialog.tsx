@@ -104,12 +104,15 @@ export function TransferTaxEditDialog({ open, onOpenChange, taxData, isAdmin, on
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label>Consideration Value (₱)</Label>
+                                    <Label>Consideration share (₱)</Label>
                                     <Input 
                                         type="number"
                                         value={detail.nt_considerationvalue} 
                                         onChange={(e) => handleDetailChange(index, "nt_considerationvalue", e.target.value)}
                                     />
+                                    <p className="text-xs text-muted-foreground">
+                                        This property&apos;s part of the deed&apos;s price. A transaction&apos;s consideration is the sum of its properties&apos; shares.
+                                    </p>
                                 </div>
                                 <div className="space-y-2">
                                     <Label className="text-muted-foreground">Market Value (₱)</Label>

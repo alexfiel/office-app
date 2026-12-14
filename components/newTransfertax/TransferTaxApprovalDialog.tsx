@@ -147,6 +147,7 @@ export function TransferTaxApprovalDialog({
                 toast.error(res.error);
             } else {
                 toast.success(res.message || "Transfer tax computation approved successfully!");
+                if (res.warning) toast.warning(res.warning, { duration: 10000 });
                 onOpenChange(false);
                 setRemarks("");
                 if (onApprovalSuccess) {

@@ -83,6 +83,7 @@ model NotarialDocument {
   user             User             @relation(fields: [userId], references: [id])
   transferTaxes    TransferTax[]
   newTransferTaxes NewTransferTax[]
+  corrections      NotarialDocumentCorrection[]
 }
 
 model TransferTax {
@@ -160,6 +161,7 @@ model NewTransferTax {
 
   // 1-to-1 relationship with capturedPayment requires a ? to signify an optional single child
   capturedPayment capturedPayment?
+  bills           TransferTaxBill[]
 }
 
 model NewTransferTaxDetails {
@@ -198,10 +200,11 @@ model capturedPayment {
   //relations
   // To enforce a 1-to-1 relationship, the foreign key must be marked @unique
   cp_NewTransferTaxId String @unique
-  cp_UserId           String
+  /// Null when ETRACS recorded the payment (no staff member captured it).
+  cp_UserId           String?
 
   newTransferTax NewTransferTax @relation(fields: [cp_NewTransferTaxId], references: [id])
-  user           User           @relation(fields: [cp_UserId], references: [id])
+  user           User?          @relation(fields: [cp_UserId], references: [id])
 }
 
 model ChainTransaction {
@@ -620,4 +623,100 @@ model OverrideRequest {
 
   user            User     @relation("RequestedOverrides", fields: [requestedBy], references: [id])
   admin           User?    @relation("ApprovedOverrides", fields: [approvedBy], references: [id])
+}
+
+// Non-working days. A transfer tax due date that falls on one of these (or on a
+// weekend) moves to the next working day. type: REGULAR | SPECIAL | LOCAL.
+model Holiday {
+  id        String   @id @default(cuid())
+  date      DateTime @db.Date
+  name      String
+  type      String   @default("LOCAL")
+  recurring Boolean  @default(false)
+  createdBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([date])
+}
+
+// Audit trail of clerical corrections to a notarial document: one row per changed field.
+model NotarialDocumentCorrection {
+  id                 String           @id @default(cuid())
+  notarialDocumentId String
+  field              String
+  oldValue           String
+  newValue           String
+  reason             String
+  correctedById      String
+  correctedByName    String
+  createdAt          DateTime         @default(now())
+  notarialDocument   NotarialDocument @relation(fields: [notarialDocumentId], references: [id])
+
+  @@index([notarialDocumentId])
+}
+
+/// An order of payment for a transfer tax: an ETRACS payment order created through the ETRACS
+/// Gateway (PAYMENT_PROVIDER=etracs). The cashier scans its barcode; the receipt comes back by
+/// webhook, the gateway's event feed or a staff check (lib/payments/etracs-sync.ts).
+model TransferTaxBill {
+  id            String         @id @default(cuid())
+  transferTaxId String
+  transferTax   NewTransferTax @relation(fields: [transferTaxId], references: [id], onDelete: Cascade)
+  amount        Decimal        @db.Decimal(14, 2)
+  /// [{ code, name, amount, etracsItemCode }]
+  breakdown     Json
+  /// The amount holds until then (the transaction's validity date); past it the order is reissued.
+  goodUntil     DateTime
+  /// "etracs"
+  provider      String         @default("etracs")
+  /// ETRACS payment order barcode ("prefix:objid"); the objid is the gateway order id.
+  externalRef   String?
+  /// PENDING | PAID | CANCELLED
+  status        String         @default("PENDING")
+  orNumber      String?
+  paidAt        DateTime?
+  paidAmount    Decimal?       @db.Decimal(14, 2)
+  /// Still due when ETRACS collected an order after its amount went up (penalties grew).
+  shortfall     Decimal?       @db.Decimal(14, 2)
+  /// WITHDRAWN | ETRACS_CANCELLED | RECEIPT_VOIDED | REISSUED
+  cancelReason  String?
+  cancelNote    String?
+  cancelledAt   DateTime?
+  createdById   String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([transferTaxId, status])
+  @@index([provider, status])
+}
+
+/// Where the ETRACS Gateway event feed was last read (catch-up for missed webhooks).
+model GatewaySyncState {
+  id        String   @id
+  cursor    String
+  updatedAt DateTime @updatedAt
+}
+
+/// ETRACS item account for each amount on a transfer tax bill (key: TRANSFER_TAX | SURCHARGE | INTEREST).
+model EtracsAccount {
+  key         String   @id
+  itemCode    String
+  title       String?
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}
+
+/// Trail of ETRACS payment events: orders issued, cancelled, paid, voided, mismatches.
+model PaymentEventLog {
+  id            String   @id @default(cuid())
+  transferTaxId String?
+  billId        String?
+  action        String
+  actorId       String?
+  data          Json?
+  createdAt     DateTime @default(now())
+
+  @@index([transferTaxId])
+  @@index([createdAt])
 }

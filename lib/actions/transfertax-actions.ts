@@ -2,9 +2,13 @@
 
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
-import { TransferTaxCalculator } from "@/lib/tax-calculator";
-import { calculateTaxPenalties } from "@/lib/tax-utils";
+import { allocate, computePropertyShare, propertyInputError, type PropertyShare } from "@/lib/transfer-tax-compute";
+import { loadHolidayRules, rebuildTransferTaxTotals } from "@/lib/transfer-tax-service";
+import { toDateKey } from "@/lib/working-days";
+import { ownerAfterTransfer, renameTransfereeInOwners } from "@/lib/owner-list";
 import { revalidatePath } from "next/cache";
+import { issueBill, paymentProvider, withdrawOrMessage } from "@/lib/payments/transfer-tax-bills";
+import { MODE_CAPTURED } from "@/lib/transfer-tax-billing";
 
 const parseOwners = (ownerStr: string) => {
     if (!ownerStr) return [];
@@ -43,300 +47,191 @@ export async function saveTransferTaxTransaction(data: any) {
                 return { error: "User session invalid or user deleted. Please log out and log in again." };
             }
         }
-        const {
-            documentData,
-            transactionData,
-            cart,
-            computationData
-        } = data;
-        
-        // 1. Create NotarialDocument if it doesn't have an ID yet, or find it
-        // Wait, did we save NotarialDocument yet? The UI just uploaded a file and set cookies.
-        let notarialId = documentData.id;
-        
-        if (!notarialId) {
-            const newDoc = await prisma.notarialDocument.create({
-                data: {
-                    documentName: documentData.documentName,
-                    documentType: documentData.documentType,
-                    documentNumber: documentData.documentNumber,
-                    notarialDate: new Date(documentData.notarialDate),
-                    notarizedBy: documentData.notarizedBy,
-                    document_url: documentData.documentUrl || "",
-                    userId: userId
-                }
-            });
-            notarialId = newDoc.id;
+        // computationData from the browser is a preview only: the server recomputes every amount.
+        const { documentData, transactionData, cart } = data;
+        if (!Array.isArray(cart) || cart.length === 0) {
+            return { error: "No properties selected." };
         }
 
-        // 2. Check if a pending NewTransferTax already exists for this NotarialDocument
-        let newTransferTax = await prisma.newTransferTax.findFirst({
-            where: {
-                t_NotarialId: notarialId,
-                t_status: { in: ["pending approval", "pending"] }
-            }
-        });
-
-        if (newTransferTax) {
-            // Append to existing
-            newTransferTax = await prisma.newTransferTax.update({
-                where: { id: newTransferTax.id },
-                data: {
-                    t_TotalMarketValue: { increment: computationData.totalMarketValue || 0 },
-                    t_TotalConsiderationValue: { increment: computationData.considerationValue || 0 },
-                    t_TaxBase: { increment: computationData.taxBase || 0 },
-                    t_TotalAmountDue: { increment: computationData.totalAmountDue },
-                    t_TotalSurcharge: { increment: computationData.surcharge },
-                    t_TotalInterest: { increment: computationData.interest },
-                }
-            });
-        } else {
-            // Generate a series control number CTO-TAGB-000000
-            const lastTx = await prisma.newTransferTax.findFirst({
-                where: { t_controlNumber: { startsWith: "CTO-TAGB-" } },
-                orderBy: { t_controlNumber: 'desc' }
-            });
-
-            let nextNumber = 1;
-            if (lastTx && lastTx.t_controlNumber) {
-                const parts = lastTx.t_controlNumber.split('-');
-                if (parts.length === 3) {
-                    nextNumber = parseInt(parts[2], 10) + 1;
-                }
-            }
-
-            const controlNumber = `CTO-TAGB-${String(nextNumber).padStart(6, '0')}`;
-
-            // Create new NewTransferTax
-            newTransferTax = await prisma.newTransferTax.create({
-                data: {
-                    t_controlNumber: controlNumber,
-                    t_TotalMarketValue: computationData.totalMarketValue || 0,
-                    t_TotalConsiderationValue: computationData.considerationValue || 0,
-                    t_TaxBase: computationData.taxBase || 0,
-                    t_TotalAmountDue: computationData.totalAmountDue,
-                    t_TotalSurcharge: computationData.surcharge,
-                    t_TotalInterest: computationData.interest,
-                    t_NotarialId: notarialId,
-                    t_DateCompute: new Date(),
-                    t_validity: computationData.validityDate === "MAXIMUM INTEREST REACHED" ? new Date("2099-12-31") : new Date(computationData.validityDate || new Date().setDate(new Date().getDate() + 30)),
-                    t_daysElapsed: computationData.daysElapsed,
-                    t_status: "pending approval",
-                    t_paymentStatus: "unpaid",
-                    t_paymentReference: `PR-${Date.now()}`, 
-                    t_remarks: "Processed via portal",
-                    t_userId: userId,
-                }
-            });
-        }
-
-        // 3. Create Details and update real property
+        const transactionType: string = transactionData.transactionType;
+        // Same checks as the transaction screen (exchanged/partitioned/sold area, sale scope, share sold).
         for (const property of cart) {
-            const pData = transactionData.propertyEjsData?.[property.id];
-            const isEjsType = ["Extrajudicial Settlement", "Donation", "Waiver of Rights"].includes(transactionData.transactionType);
-            const isPartitionType = transactionData.transactionType === "Partition";
-            const isAdjudicationType = transactionData.transactionType === "Adjudication";
-            
-            let displayValue = Number(property.marketValue);
-            let finalArea = Number(property.area) || 0;
-            let finalLotNumber = property.lotNumber || "";
+            const error = propertyInputError(transactionType, property, transactionData.propertyEjsData?.[property.id]);
+            if (error) return { error };
+        }
+        const isEjsType = ["Extrajudicial Settlement", "Donation", "Waiver of Rights"].includes(transactionType);
+        const transfereeCaps = transactionData.transferee ? transactionData.transferee.toUpperCase() : "";
+        const transferorCaps = transactionData.transferor ? transactionData.transferor.toUpperCase() : "";
 
-            if (isEjsType && pData) {
-                const totalOwners = pData.parsedOwners?.length || 0;
-                const selectedCount = pData.selectedOwners?.length || 0;
-                if (totalOwners > 0 && selectedCount > 0) {
-                    displayValue = (displayValue / totalOwners) * selectedCount;
-                } else if (totalOwners > 0) {
-                    displayValue = 0;
-                }
-            } else if (isPartitionType && pData) {
-                const suppliedArea = pData.suppliedArea || 0;
-                if (suppliedArea > 0 && finalArea > 0) {
-                    displayValue = (displayValue / finalArea) * suppliedArea;
-                    finalArea = suppliedArea;
-                } else {
-                    displayValue = 0;
-                }
-                if (pData.newLotNumber) {
-                    finalLotNumber = pData.newLotNumber;
-                }
-            } else if (isAdjudicationType && pData) {
-                if (pData.adjudicationType === "Whole") {
-                    // Keep 100% displayValue and original area
-                } else if (pData.adjudicationType === "Portion") {
-                    if (pData.portionType === "Percent") {
-                        const pct = pData.percentShare || 0;
-                        displayValue = displayValue * (pct / 100);
-                        // Optional: compute finalArea if percent is applied
-                        finalArea = finalArea * (pct / 100);
-                    } else if (pData.portionType === "Area") {
-                        const suppliedArea = pData.suppliedArea || 0;
-                        if (suppliedArea > 0 && finalArea > 0) {
-                            displayValue = (displayValue / finalArea) * suppliedArea;
-                            finalArea = suppliedArea;
-                        } else {
-                            displayValue = 0;
-                        }
-                        if (pData.newLotNumber) {
-                            finalLotNumber = pData.newLotNumber;
-                        }
-                    } else {
-                        displayValue = 0;
+        // Transferred share of each property, computed with the same function as the preview.
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const shares = cart.map((property: any) =>
+            computePropertyShare(property, transactionType, transactionData.propertyEjsData?.[property.id])
+        );
+        // The deed's consideration is split across its properties by market value (equal parts if all are 0).
+        const totalConsideration = transactionType === "Sale" ? Number(transactionData.considerationValue) || 0 : 0;
+        const considerations = allocate(totalConsideration, shares.map((s: PropertyShare) => s.marketValue));
+
+        const now = new Date();
+        const holidays = await loadHolidayRules();
+
+        const notarialId = await prisma.$transaction(async (db) => {
+            // 1. Create NotarialDocument if it doesn't have an ID yet
+            let notarialId = documentData.id;
+            if (!notarialId) {
+                const newDoc = await db.notarialDocument.create({
+                    data: {
+                        documentName: documentData.documentName,
+                        documentType: documentData.documentType,
+                        documentNumber: documentData.documentNumber,
+                        notarialDate: new Date(documentData.notarialDate),
+                        notarizedBy: documentData.notarizedBy,
+                        document_url: documentData.documentUrl || "",
+                        userId: userId
                     }
-                } else {
-                    displayValue = 0;
-                }
-            } else if (transactionData.transactionType === "Sale" && pData) {
-                if (pData.saleScope === "Whole") {
-                    // Keep 100% displayValue and original area
-                } else if (pData.saleScope === "Portion") {
-                    const suppliedArea = pData.suppliedArea || 0;
-                    if (suppliedArea > 0 && finalArea > 0) {
-                        displayValue = (displayValue / finalArea) * suppliedArea;
-                        finalArea = suppliedArea;
-                    } else {
-                        displayValue = 0;
-                    }
-                    if (pData.newLotNumber) {
-                        finalLotNumber = pData.newLotNumber;
-                    }
-                } else {
-                    displayValue = 0;
-                }
+                });
+                notarialId = newDoc.id;
             }
 
-            const totalMV = computationData.totalMarketValue || 1; // avoid division by zero
-            const considerationValue = transactionData.transactionType === "Sale" 
-                ? (Number(transactionData.considerationValue) * (displayValue / totalMV)) 
-                : 0;
-            
-            let mappedType = transactionData.transactionType.toUpperCase();
-            if (mappedType === "SALE") mappedType = "DEED OF SALE";
-            else if (mappedType === "EXTRAJUDICIAL SETTLEMENT") mappedType = "DEED OF EXTRAJUDICIAL SETTLEMENT";
-            else if (mappedType === "DONATION") mappedType = "DEED OF DONATION";
-            else if (mappedType === "WAIVER OF RIGHTS") mappedType = "DEED OF WAIVER OF RIGHTS";
-            else if (mappedType === "PARTITION") mappedType = "DEED OF PARTITION";
-            else if (mappedType === "ADJUDICATION") mappedType = "DEED OF ADJUDICATION";
-
-            const computed = TransferTaxCalculator.computeTotal(
-                mappedType,
-                displayValue,
-                considerationValue,
-                documentData.notarialDate,
-                1 // share already applied to displayValue
-            );
-            
-            const taxBase = computed.taxBase;
-            const apportionedDue = computed.basicTaxDue; 
-            const apportionedSurcharge = computed.surcharge;
-            const apportionedInterest = computed.interest;
-
-            const transfereeCaps = transactionData.transferee ? transactionData.transferee.toUpperCase() : "";
-            const transferorCaps = transactionData.transferor ? transactionData.transferor.toUpperCase() : "";
-
-            await prisma.newTransferTaxDetails.create({
-                data: {
-                    nt_transferee: transfereeCaps,
-                    nt_transferror: transferorCaps,
-                    nt_transactiontype: transactionData.transactionType,
-                    nt_taxdecnumber: property.taxdecnumber,
-                    nt_lotnumber: finalLotNumber,
-                    nt_area: finalArea,
-                    nt_marketvalue: displayValue,
-                    nt_considerationvalue: considerationValue,
-                    nt_taxbase: taxBase,
-                    nt_transfertaxDue: apportionedDue,
-                    nt_surcharge: apportionedSurcharge,
-                    nt_interest: apportionedInterest,
-                    nt_totalTransferTaxDue: apportionedDue + apportionedSurcharge + apportionedInterest,
-                    nt_transfertaxid: newTransferTax.id,
-                    nt_userid: userId,
-                    nt_realpropertyid: property.id
+            // 2. Reuse the pending NewTransferTax for this NotarialDocument, or create one.
+            //    Its totals are rebuilt from the detail rows at the end, never incremented.
+            let newTransferTax = await db.newTransferTax.findFirst({
+                where: {
+                    t_NotarialId: notarialId,
+                    t_status: { in: ["pending approval", "pending"] }
                 }
             });
 
-            let updatedOwner = property.owner;
-            const transfereeUpper = transactionData.transferee.toUpperCase().trim();
-            const originalOwnerUpper = property.owner.toUpperCase();
-            
-            // Check if transferee is already somewhere in the owner string
-            const isTransfereeAlreadyOwner = originalOwnerUpper.includes(transfereeUpper);
-            
-            if (isEjsType && pData && pData.selectedOwners.length > 0) {
-                // Remove the selected owners (transferors)
-                const newOwnerList = pData.parsedOwners.filter((o: string) => !pData.selectedOwners.includes(o));
-                
-                if (!isTransfereeAlreadyOwner) {
-                    newOwnerList.push(transfereeCaps);
+            if (!newTransferTax) {
+                // Generate a series control number CTO-TAGB-000000
+                const lastTx = await db.newTransferTax.findFirst({
+                    where: { t_controlNumber: { startsWith: "CTO-TAGB-" } },
+                    orderBy: { t_controlNumber: 'desc' }
+                });
+
+                let nextNumber = 1;
+                if (lastTx && lastTx.t_controlNumber) {
+                    const parts = lastTx.t_controlNumber.split('-');
+                    if (parts.length === 3) {
+                        nextNumber = parseInt(parts[2], 10) + 1;
+                    }
                 }
-                
-                updatedOwner = newOwnerList.join(", ");
-            } else {
-                // Standard Sale or other types
-                if (isTransfereeAlreadyOwner) {
-                    // If they are already an owner, just remove the transferors from the owner list
-                    const transferorsToRemove = transactionData.transferor.toUpperCase().split(",").map((t: string) => t.trim());
-                    const currentOwners = parseOwners(property.owner);
+
+                const controlNumber = `CTO-TAGB-${String(nextNumber).padStart(6, '0')}`;
+
+                newTransferTax = await db.newTransferTax.create({
+                    data: {
+                        t_controlNumber: controlNumber,
+                        t_NotarialId: notarialId,
+                        t_DateCompute: now,
+                        t_validity: now, // set by rebuildTransferTaxTotals below
+                        t_status: "pending approval",
+                        t_paymentStatus: "unpaid",
+                        t_paymentReference: `PR-${Date.now()}`, 
+                        t_remarks: "Processed via portal",
+                        t_userId: userId,
+                    }
+                });
+            }
+
+            // 3. Create Details and update real property
+            for (let idx = 0; idx < cart.length; idx++) {
+                const property = cart[idx];
+                const pData = transactionData.propertyEjsData?.[property.id];
+                const displayValue = shares[idx].marketValue;
+                const finalLotNumber = shares[idx].lotNumber;
+                // A partial Exchange splits the property record, like a Partition.
+                const finalArea = shares[idx].area;
+
+                await db.newTransferTaxDetails.create({
+                    data: {
+                        nt_transferee: transfereeCaps,
+                        nt_transferror: transferorCaps,
+                        nt_transactiontype: transactionType,
+                        nt_taxdecnumber: property.taxdecnumber,
+                        nt_lotnumber: finalLotNumber,
+                        nt_area: finalArea,
+                        nt_marketvalue: displayValue,
+                        nt_considerationvalue: considerations[idx],
+                        // tax amounts are written by rebuildTransferTaxTotals below
+                        nt_transfertaxid: newTransferTax.id,
+                        nt_userid: userId,
+                        nt_realpropertyid: property.id
+                    }
+                });
+
+                // An undivided share is co-ownership of the same lot: never split the record for it.
+                const isPortionOnly = !shares[idx].undivided && finalArea < Number(property.area);
+
+                // EJS and share sales name the co-owners whose share passes; see ownerAfterTransfer.
+                const passesSelectedShares = (isEjsType || shares[idx].undivided) && pData?.selectedOwners?.length > 0;
+                const updatedOwner = ownerAfterTransfer({
+                    currentOwner: property.owner,
+                    transferee: transactionData.transferee,
+                    transferor: transactionData.transferor,
+                    selectedOwners: passesSelectedShares ? pData.selectedOwners : undefined,
+                    parsedOwners: passesSelectedShares ? pData.parsedOwners : undefined,
+                    splitPortion: isPortionOnly,
+                    // e.g. adjudication of a percent share: the heir joins, co-heirs keep the rest
+                    addTransfereeOnly: shares[idx].undivided && !passesSelectedShares,
+                });
+
+                if (isPortionOnly) {
+                    // Generate 3 random uppercase letters
+                    const randomLetters = Array.from({ length: 3 }, () => String.fromCharCode(65 + Math.floor(Math.random() * 26))).join('');
+                    const newPin = `${property.pin}-${randomLetters}`;
                     
-                    const newOwnerList = currentOwners.filter((o: string) => {
-                        return !transferorsToRemove.some((tToRemove: string) => o.includes(tToRemove) || tToRemove.includes(o));
+                    // Ensure unique objid
+                    const uniqueIdSegment = Math.random().toString(36).substring(2, 7).toUpperCase();
+
+                    // Update original property (reduce area and market value, retain owner)
+                    await db.realProperty.update({
+                        where: { id: property.id },
+                        data: {
+                            area: Number(property.area) - finalArea,
+                            marketValue: Number(property.marketValue) - displayValue,
+                        }
                     });
-                    
-                    updatedOwner = newOwnerList.join(", ");
+
+                    // Create the new portion property
+                    await db.realProperty.create({
+                        data: {
+                            objid: `${property.objid}-PORTION-${randomLetters}-${uniqueIdSegment}`,
+                            pin: newPin,
+                            taxdecnumber: property.taxdecnumber,
+                            owner: updatedOwner,
+                            rputype: property.rputype,
+                            barangay: property.barangay,
+                            classcode: property.classcode,
+                            lotNumber: finalLotNumber,
+                            blockNumber: property.blockNumber,
+                            surveyno: property.surveyno,
+                            tctOct: property.tctOct,
+                            area: finalArea,
+                            marketValue: displayValue,
+                            userId: userId,
+                        }
+                    });
                 } else {
-                    // If it's a completely new buyer, they become the sole owner (standard assumption for outright sale)
-                    updatedOwner = transfereeCaps;
+                    // Update original property completely (full transfer). When the whole remaining
+                    // area passes under a new lot number (e.g. 1427-C-2 → 1427-C-2-F), the record takes it.
+                    const renamedLot = finalLotNumber && finalLotNumber !== (property.lotNumber || "") ? finalLotNumber : undefined;
+                    await db.realProperty.update({
+                        where: { id: property.id },
+                        data: {
+                            owner: updatedOwner,
+                            ...(renamedLot ? { lotNumber: renamedLot } : {})
+                        }
+                    });
                 }
             }
 
-            const isPortionOnly = finalArea < Number(property.area);
+            // 4. One computation for the whole NewTransferTax: groups, ₱500 minimum once per group,
+            //    penalties on group totals, header = sum of groups.
+            await rebuildTransferTaxTotals(db, newTransferTax.id, now, holidays);
 
-            if (isPortionOnly) {
-                // Generate 3 random uppercase letters
-                const randomLetters = Array.from({ length: 3 }, () => String.fromCharCode(65 + Math.floor(Math.random() * 26))).join('');
-                const newPin = `${property.pin}-${randomLetters}`;
-                
-                // Ensure unique objid
-                const uniqueIdSegment = Math.random().toString(36).substring(2, 7).toUpperCase();
-
-                // Update original property (reduce area and market value, retain owner)
-                await prisma.realProperty.update({
-                    where: { id: property.id },
-                    data: {
-                        area: Number(property.area) - finalArea,
-                        marketValue: Number(property.marketValue) - displayValue,
-                    }
-                });
-
-                // Create the new portion property
-                await prisma.realProperty.create({
-                    data: {
-                        objid: `${property.objid}-PORTION-${randomLetters}-${uniqueIdSegment}`,
-                        pin: newPin,
-                        taxdecnumber: property.taxdecnumber,
-                        owner: updatedOwner,
-                        rputype: property.rputype,
-                        barangay: property.barangay,
-                        classcode: property.classcode,
-                        lotNumber: finalLotNumber,
-                        blockNumber: property.blockNumber,
-                        surveyno: property.surveyno,
-                        tctOct: property.tctOct,
-                        area: finalArea,
-                        marketValue: displayValue,
-                        userId: userId,
-                    }
-                });
-            } else {
-                // Update original property completely (full transfer)
-                await prisma.realProperty.update({
-                    where: { id: property.id },
-                    data: {
-                        owner: updatedOwner
-                    }
-                });
-            }
-        }
+            return notarialId as string;
+        }, { timeout: 60000, maxWait: 10000 });
 
         return { success: true, notarialDocumentId: notarialId };
 
@@ -379,7 +274,9 @@ export async function getTransactionsByNotarialId(notarialId: string) {
                                 realProperty: true
                             }
                         },
-                        capturedPayment: true
+                        capturedPayment: true,
+                        // The latest ETRACS order of payment: its barcode goes on the computation sheet.
+                        bills: { orderBy: { createdAt: 'desc' }, take: 1 }
                     },
                     orderBy: {
                         t_DateCompute: 'desc'
@@ -466,7 +363,9 @@ export async function getPaginatedTransferTaxes(
                             realProperty: true
                         }
                     },
-                    capturedPayment: true
+                    capturedPayment: true,
+                    // The latest ETRACS order of payment (status line and actions).
+                    bills: { orderBy: { createdAt: 'desc' }, take: 1 }
                 },
                 orderBy: {
                     t_DateCompute: 'desc'
@@ -668,6 +567,10 @@ export async function deleteTransferTax(id: string) {
             return { error: "Transfer tax transaction not found." };
         }
 
+        // Cancel any ETRACS order of payment first, so it cannot be collected after the delete.
+        const withdrawError = await withdrawOrMessage(id, session.user.id, { note: "Transaction deleted" });
+        if (withdrawError) return { error: withdrawError };
+
         await prisma.$transaction(async (txPrisma) => {
             // 1. Revert RealProperty updates and delete any spawned portion properties
             await revertRealPropertyChanges(txPrisma, tax.t_transfertaxdetails);
@@ -717,72 +620,31 @@ export async function recomputeTransferTax(id: string) {
 
         const tax = await prisma.newTransferTax.findUnique({
             where: { id },
-            include: {
-                notarialDocument: true,
-                t_transfertaxdetails: true
-            }
+            include: { notarialDocument: true }
         });
 
         if (!tax || !tax.notarialDocument) {
             return { error: "Transaction or Notarial Document not found." };
         }
 
-        const today = new Date();
-        let totalSurcharge = 0;
-        let totalInterest = 0;
-        let totalAmountDue = 0;
-        let overallDaysElapsed = 0;
-        let overallValidityDate = "";
+        // The amount changes: cancel the ETRACS order of payment first.
+        const withdrawError = await withdrawOrMessage(id, session.user.id, { note: "Recomputed" });
+        if (withdrawError) return { error: withdrawError };
 
-        // Recompute details
-        for (const detail of tax.t_transfertaxdetails) {
-            let mappedType = detail.nt_transactiontype.toUpperCase();
-            if (mappedType === "SALE") mappedType = "DEED OF SALE";
-            else if (mappedType === "EXTRAJUDICIAL SETTLEMENT") mappedType = "DEED OF EXTRAJUDICIAL SETTLEMENT";
-            else if (mappedType === "DONATION") mappedType = "DEED OF DONATION";
-            else if (mappedType === "WAIVER OF RIGHTS") mappedType = "DEED OF WAIVER OF RIGHTS";
-            else if (mappedType === "PARTITION") mappedType = "DEED OF PARTITION";
-            else if (mappedType === "ADJUDICATION") mappedType = "DEED OF ADJUDICATION";
+        // Same grouped computation as the save, as of today (holiday-aware due date).
+        await prisma.$transaction((db) => rebuildTransferTaxTotals(db, id, new Date()), { timeout: 60000, maxWait: 10000 });
 
-            const computed = TransferTaxCalculator.computeTotal(
-                mappedType,
-                Number(detail.nt_marketvalue),
-                Number(detail.nt_considerationvalue),
-                tax.notarialDocument.notarialDate.toISOString(),
-                1,
-                today
-            );
-
-            await prisma.newTransferTaxDetails.update({
-                where: { id: detail.id },
-                data: {
-                    nt_surcharge: computed.surcharge,
-                    nt_interest: computed.interest,
-                    nt_totalTransferTaxDue: computed.basicTaxDue + computed.surcharge + computed.interest
-                }
-            });
-
-            totalSurcharge += computed.surcharge;
-            totalInterest += computed.interest;
-            totalAmountDue += (computed.basicTaxDue + computed.surcharge + computed.interest);
-            overallDaysElapsed = computed.daysElapsed;
-            overallValidityDate = computed.validityDate;
+        // Still approved: issue the order again at the new amount.
+        let warning: string | undefined;
+        if ((tax.t_status || "").toLowerCase() === "approved" && paymentProvider() === "etracs") {
+            try {
+                await issueBill(id, session.user.id);
+            } catch (e) {
+                warning = `Recomputed, but the ETRACS order of payment was not issued: ${e instanceof Error ? e.message : e}`;
+            }
         }
 
-        // Update Master
-        await prisma.newTransferTax.update({
-            where: { id },
-            data: {
-                t_DateCompute: today,
-                t_TotalSurcharge: totalSurcharge,
-                t_TotalInterest: totalInterest,
-                t_TotalAmountDue: totalAmountDue,
-                t_daysElapsed: overallDaysElapsed,
-                t_validity: overallValidityDate === "MAXIMUM INTEREST REACHED" ? new Date("2099-12-31") : new Date(overallValidityDate || new Date().setDate(new Date().getDate() + 30))
-            }
-        });
-
-        return { success: true };
+        return { success: true, warning };
     } catch (error) {
         console.error("Error recomputing transaction:", error);
         return { error: "Failed to recompute transaction." };
@@ -829,106 +691,57 @@ export async function updateBasicTransferTax(transactionId: string, detailsPaylo
 
         if (!tx) return { error: "Transaction not found." };
 
-        const notarialDateStr = tx.notarialDocument.notarialDate.toISOString();
-        const dateComputeStr = tx.t_DateCompute.toISOString();
+        // The assessment changes and goes back for approval: cancel the ETRACS order of payment first.
+        const withdrawError = await withdrawOrMessage(transactionId, session.user.id, { note: "Assessment edited" });
+        if (withdrawError) return { error: withdrawError };
 
-        let updatedTotalMarketValue = 0;
-        let updatedTotalConsideration = 0;
-        let updatedTaxBase = 0;
-        let updatedTotalSurcharge = 0;
-        let updatedTotalInterest = 0;
-        let updatedTotalAmountDue = 0;
+        const holidays = await loadHolidayRules();
 
-        // Start a transaction to safely update all records
         await prisma.$transaction(async (prisma) => {
-            // First update all details and accumulate totals
+            // Save the edited names and considerations. A row's consideration is its part of the
+            // deed's consideration: the group's consideration is the sum of its rows.
             for (const payload of detailsPayload) {
                 const detail = tx.t_transfertaxdetails.find((d: any) => d.id === payload.id);
                 if (!detail) continue;
-
-                const mv = Number(detail.nt_marketvalue);
-                const cv = Number(payload.considerationValue);
-                const itemTaxBase = Math.max(mv, cv);
-                const basicTaxDue = Math.max(itemTaxBase * 0.0075, 500);
-
-                // Need to recompute penalties
-                const calc = calculateTaxPenalties(basicTaxDue, notarialDateStr, new Date(dateComputeStr));
 
                 await prisma.newTransferTaxDetails.update({
                     where: { id: payload.id },
                     data: {
                         nt_transferee: payload.transferee,
                         nt_transferror: payload.transferror,
-                        nt_considerationvalue: cv,
-                        nt_taxbase: itemTaxBase,
-                        nt_transfertaxDue: basicTaxDue,
-                        nt_surcharge: calc.surcharge,
-                        nt_interest: calc.interest,
-                        nt_totalTransferTaxDue: calc.totalAmountDue
+                        nt_considerationvalue: Number(payload.considerationValue) || 0,
                     }
                 });
 
-                const newOwnerList = parseOwners(payload.transferee).join(", ");
-                await prisma.realProperty.update({
+                // Correct the transferee's name on the property without touching the other
+                // co-owners (share sales, EJS). Skipped when the transferee is unchanged or is not
+                // an owner of this record (e.g. the seller's remaining land after a portion sale).
+                const property = await prisma.realProperty.findUnique({
                     where: { id: detail.nt_realpropertyid },
-                    data: { owner: newOwnerList }
+                    select: { owner: true }
                 });
+                const newOwnerList = renameTransfereeInOwners(property?.owner, detail.nt_transferee, payload.transferee);
+                if (newOwnerList !== null) {
+                    await prisma.realProperty.update({
+                        where: { id: detail.nt_realpropertyid },
+                        data: { owner: newOwnerList }
+                    });
+                }
             }
 
-            // Now recompute the grand totals using exactly the grouped logic we use in the UI and save logic!
-            const refreshedDetails = await prisma.newTransferTaxDetails.findMany({
-                where: { nt_transfertaxid: transactionId }
-            });
+            // Recompute every group as of the original computation date, then the header.
+            await rebuildTransferTaxTotals(prisma, transactionId, tx.t_DateCompute, holidays);
 
-            // Group by type, transferor, transferee to match the grouping logic
-            const grouped: Record<string, any[]> = {};
-            refreshedDetails.forEach((dt: any) => {
-                const key = `${dt.nt_transactiontype}-${dt.nt_transferror}-${dt.nt_transferee}`;
-                if (!grouped[key]) grouped[key] = [];
-                grouped[key].push(dt);
-            });
-
-            Object.values(grouped).forEach(groupDetails => {
-                let groupMarketValue = 0;
-                let groupConsideration = 0;
-
-                groupDetails.forEach((dt: any) => {
-                    groupMarketValue += Number(dt.nt_marketvalue);
-                    if (Number(dt.nt_considerationvalue) > groupConsideration) {
-                        groupConsideration = Number(dt.nt_considerationvalue);
-                    }
-                });
-
-                const groupTaxBase = Math.max(groupMarketValue, groupConsideration);
-                const groupBasicTax = Math.max(groupTaxBase * 0.0075, 500);
-
-                const penalties = calculateTaxPenalties(groupBasicTax, notarialDateStr, new Date(dateComputeStr));
-
-                updatedTotalMarketValue += groupMarketValue;
-                updatedTotalConsideration += groupConsideration;
-                updatedTaxBase += groupTaxBase;
-                updatedTotalSurcharge += penalties.surcharge;
-                updatedTotalInterest += penalties.interest;
-                updatedTotalAmountDue += penalties.totalAmountDue;
-            });
-
-            // Finally update the NewTransferTax summary
             await prisma.newTransferTax.update({
                 where: { id: transactionId },
                 data: {
-                    t_TotalMarketValue: updatedTotalMarketValue,
-                    t_TotalConsiderationValue: updatedTotalConsideration,
-                    t_TaxBase: updatedTaxBase,
-                    t_TotalSurcharge: updatedTotalSurcharge,
-                    t_TotalInterest: updatedTotalInterest,
-                    t_TotalAmountDue: updatedTotalAmountDue,
                     t_status: "pending approval",
                     t_approvedDate: null,
                     t_approvedBy: null,
                     t_approvalRemarks: "Assessment updated - requires re-approval"
                 }
             });
-        });
+        }, { timeout: 60000, maxWait: 10000 });
 
         if (overrideId) {
             await prisma.overrideRequest.update({
@@ -958,12 +771,12 @@ export async function updateNotarialDocumentAttachment(notarialId: string, docum
     }
 }
 
+/** Staff record the OR from the cashier. Mode is always "Captured Payment" (ETRACS receipts are "Online"). */
 export async function captureTransferTaxPayment(
     transactionId: string,
     receiptNumber: string,
     amount: number,
-    paymentDate: string,
-    modeOfPayment: string
+    paymentDate: string
 ) {
     try {
         const session = await auth();
@@ -998,66 +811,30 @@ export async function captureTransferTaxPayment(
         if (tx.t_status?.toLowerCase() !== "approved") {
             return { error: `Transaction must be approved by an authorized Approver before payment can be accepted. Current status: ${tx.t_status}` };
         }
+
+        // With ETRACS, receipts come from the cashier's system; manual capture is the administrator's fallback.
+        if (paymentProvider() === "etracs" && userExists?.role !== "ADMIN") {
+            return { error: "Payments are recorded from ETRACS. Use \"Check ETRACS\", or ask an administrator to capture it manually." };
+        }
         
+        // An ETRACS order of payment is open: cancel it, so the same tax cannot be collected twice.
+        // If the cashier already collected it there, its receipt has just been recorded instead.
+        const withdrawError = await withdrawOrMessage(transactionId, userId, { note: `Payment captured manually, OR ${receiptNumber}` });
+        if (withdrawError) return { error: withdrawError };
+
         const pDate = new Date(paymentDate);
         let isRecomputed = false;
         let finalAmountToCapture = amount;
         
-        // Recompute if payment date > validity date
-        if (pDate > tx.t_validity) {
-            let totalSurcharge = 0;
-            let totalInterest = 0;
-            let totalAmountDue = 0;
-            let overallDaysElapsed = 0;
-            let overallValidityDate = "";
-
-            for (const detail of tx.t_transfertaxdetails) {
-                let mappedType = detail.nt_transactiontype.toUpperCase();
-                if (mappedType === "SALE") mappedType = "DEED OF SALE";
-                else if (mappedType === "EXTRAJUDICIAL SETTLEMENT") mappedType = "DEED OF EXTRAJUDICIAL SETTLEMENT";
-                else if (mappedType === "DONATION") mappedType = "DEED OF DONATION";
-                else if (mappedType === "WAIVER OF RIGHTS") mappedType = "DEED OF WAIVER OF RIGHTS";
-                else if (mappedType === "PARTITION") mappedType = "DEED OF PARTITION";
-                else if (mappedType === "ADJUDICATION") mappedType = "DEED OF ADJUDICATION";
-
-                const computed = TransferTaxCalculator.computeTotal(
-                    mappedType,
-                    Number(detail.nt_marketvalue),
-                    Number(detail.nt_considerationvalue),
-                    tx.notarialDocument.notarialDate.toISOString(),
-                    1,
-                    pDate
-                );
-
-                await prisma.newTransferTaxDetails.update({
-                    where: { id: detail.id },
-                    data: {
-                        nt_surcharge: computed.surcharge,
-                        nt_interest: computed.interest,
-                        nt_totalTransferTaxDue: computed.basicTaxDue + computed.surcharge + computed.interest
-                    }
-                });
-
-                totalSurcharge += computed.surcharge;
-                totalInterest += computed.interest;
-                totalAmountDue += (computed.basicTaxDue + computed.surcharge + computed.interest);
-                overallDaysElapsed = computed.daysElapsed;
-                overallValidityDate = computed.validityDate;
-            }
-
-            await prisma.newTransferTax.update({
-                where: { id: transactionId },
-                data: {
-                    t_DateCompute: pDate,
-                    t_TotalSurcharge: totalSurcharge,
-                    t_TotalInterest: totalInterest,
-                    t_TotalAmountDue: totalAmountDue,
-                    t_daysElapsed: overallDaysElapsed,
-                    t_validity: overallValidityDate === "MAXIMUM INTEREST REACHED" ? new Date("2099-12-31") : new Date(overallValidityDate || new Date(pDate).setDate(pDate.getDate() + 30))
-                }
-            });
+        // Recompute when paid after the validity date (compared by calendar day; the validity
+        // date is already moved past weekends and holidays, so paying on it is on time).
+        if (toDateKey(pDate) > toDateKey(tx.t_validity)) {
+            const result = await prisma.$transaction(
+                (db) => rebuildTransferTaxTotals(db, transactionId, pDate),
+                { timeout: 60000, maxWait: 10000 }
+            );
             isRecomputed = true;
-            finalAmountToCapture = totalAmountDue;
+            finalAmountToCapture = result.totalAmountDue;
         }
         
         // Upsert the payment
@@ -1067,8 +844,8 @@ export async function captureTransferTaxPayment(
                 cp_receiptnumber: receiptNumber,
                 cp_amount: finalAmountToCapture,
                 cp_paymentDate: pDate,
-                cp_remarks: "Paid via " + modeOfPayment,
-                cp_modeOfPayment: modeOfPayment,
+                cp_remarks: "Captured by staff",
+                cp_modeOfPayment: MODE_CAPTURED,
                 cp_NewTransferTaxId: transactionId,
                 cp_UserId: userId
             },
@@ -1076,8 +853,8 @@ export async function captureTransferTaxPayment(
                 cp_receiptnumber: receiptNumber,
                 cp_amount: finalAmountToCapture,
                 cp_paymentDate: pDate,
-                cp_remarks: "Paid via " + modeOfPayment,
-                cp_modeOfPayment: modeOfPayment,
+                cp_remarks: "Captured by staff",
+                cp_modeOfPayment: MODE_CAPTURED,
                 cp_UserId: userId
             }
         });
@@ -1146,6 +923,10 @@ export async function voidTransferTaxTransaction(id: string) {
         if (!tax) {
             return { error: "Transfer tax transaction not found." };
         }
+
+        // Cancel any ETRACS order of payment first, so it cannot be collected after the void.
+        const withdrawError = await withdrawOrMessage(id, session.user.id, { note: "Transaction voided" });
+        if (withdrawError) return { error: withdrawError };
 
         await prisma.$transaction(async (txPrisma) => {
             // 1. Revert RealProperty updates and delete any spawned portion properties
@@ -1338,13 +1119,27 @@ export async function approveTransferTaxTransaction(id: string, remarks?: string
             }
         });
 
+        // ETRACS: issue the order of payment. A failure does not undo the approval; staff retry
+        // with "Issue order of payment".
+        let message = `Control No. ${existingTax.t_controlNumber} approved successfully. Ready for payment capture.`;
+        let warning: string | undefined;
+        if (paymentProvider() === "etracs") {
+            try {
+                const bill = await issueBill(id, session.user.id);
+                if (bill.issued) message = `Control No. ${existingTax.t_controlNumber} approved. ETRACS order of payment issued (${bill.barcode}).`;
+            } catch (e) {
+                warning = `Approved, but the ETRACS order of payment was not issued: ${e instanceof Error ? e.message : e}`;
+            }
+        }
+
         revalidatePath("/viewTransferTaxList");
         revalidatePath("/newTransferTax");
         revalidatePath(`/newTransferTax/summary/${existingTax.t_NotarialId}`);
 
         return { 
             success: true, 
-            message: `Control No. ${existingTax.t_controlNumber} approved successfully. Ready for payment capture.`,
+            warning,
+            message,
             tax: JSON.parse(JSON.stringify(updated)) 
         };
     } catch (error) {
@@ -1383,6 +1178,9 @@ export async function rejectTransferTaxTransaction(id: string, reason: string) {
         if (existingTax.t_status === "voided" || existingTax.t_status === "paid") {
             return { error: `Cannot reject a ${existingTax.t_status} transaction.` };
         }
+
+        const withdrawError = await withdrawOrMessage(id, session.user.id, { note: "Returned for revision" });
+        if (withdrawError) return { error: withdrawError };
 
         const updated = await prisma.newTransferTax.update({
             where: { id },

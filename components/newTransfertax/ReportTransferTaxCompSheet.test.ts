@@ -256,11 +256,12 @@ describe('ReportTransferTaxCompSheet Unit Tests', () => {
             assert.equal(saleGroup.groupTotalMarketValue, 979622.55);
             assert.equal(saleGroup.groupConsideration, 299553910);
             assert.equal(saleGroup.groupTaxBase, 299553910);
-            assert.ok(Math.abs(saleGroup.groupTaxDue - (299553910 * 0.0075)) < 0.001);
-            assert.equal(saleGroup.summaryRow[6], formatCurrency(299553910 * 0.0075));
+            assert.ok(Math.abs(saleGroup.groupTaxDue - 2246654.33) < 0.001); // 299,553,910 × 0.75%, to the centavo
+            assert.equal(saleGroup.summaryRow[6], '2,246,654.33');
 
             // Combined Total
-            const expectedTotalTaxDue = (108846.95 * 0.0075) + (299553910 * 0.0075);
+            // Each group's tax is rounded to the centavo: 816.35 + 2,246,654.33
+            const expectedTotalTaxDue = 816.35 + 2246654.33;
             assert.ok(Math.abs(result.txTotalTaxDue - expectedTotalTaxDue) < 0.001);
             assert.equal(formatCurrency(result.txTotalTaxDue), formatCurrency(expectedTotalTaxDue));
         });

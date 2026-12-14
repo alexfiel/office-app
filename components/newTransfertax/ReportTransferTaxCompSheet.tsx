@@ -9,11 +9,15 @@ import {
 import { Button } from "@/components/ui/button";
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { calculateTaxPenalties } from '@/lib/tax-utils';
+import { computeGroup, groupDetails, groupKey } from '@/lib/transfer-tax-compute';
+import { getHolidayRules } from '@/lib/actions/holiday-actions';
+import type { HolidayRule } from '@/lib/working-days';
 import { getActiveHeadOfOfficeSignatory } from '@/lib/actions/signatory-actions';
-import { TAX_RATES, MIN_TAX_DUE } from '@/constants/taxRates';
+import { MIN_TAX_DUE } from '@/constants/taxRates';
 import type { NewTransferTaxDetails } from '@prisma/client';
 import { DEFAULT_HEAD_OF_OFFICE } from "@/lib/signatories";
+import { code128Bars, code128Modules, MIN_MODULE_MM } from '@/lib/code128';
+import { billOutdated } from '@/lib/transfer-tax-billing';
 
 export type TransferTaxDetailItem = NewTransferTaxDetails & {
     realProperty?: {
@@ -82,7 +86,8 @@ export interface ProcessedTransactionResult {
 
 export function processTransactionComputation(
     tx: any,
-    notarialDate?: string | Date | null
+    notarialDate?: string | Date | null,
+    holidays: HolidayRule[] = []
 ): ProcessedTransactionResult {
     const isVoided = tx.t_status?.toLowerCase() === 'voided';
 
@@ -91,38 +96,35 @@ export function processTransactionComputation(
         return a.id.localeCompare(b.id);
     });
 
-    const grouped: Record<string, TransferTaxDetailItem[]> = {};
-    details.forEach((dt: TransferTaxDetailItem) => {
-        const transferor = (dt.nt_transferror || '').trim().toUpperCase();
-        const transferee = (dt.nt_transferee || '').trim().toUpperCase();
-        const txType = (dt.nt_transactiontype || '').trim().toUpperCase();
-        const key = `${transferor}|${transferee}|${txType}`;
-        if (!grouped[key]) grouped[key] = [];
-        grouped[key].push(dt);
-    });
-
     let txTotalTaxDue = 0;
     let txTotalSurcharge = 0;
     let txTotalInterest = 0;
     let txGrandTotal = 0;
     let txHasMinimumTaxApplied = false;
 
-    const groups: ProcessedTransactionGroup[] = Object.values(grouped).map((groupDetails: TransferTaxDetailItem[]) => {
-        const firstDt = groupDetails[0];
+    // One shared calculator: tax base = max(group MV, group consideration), ₱500 minimum once
+    // per group, penalties on the group's tax as of the computation date.
+    const asOf = tx.t_DateCompute ? new Date(tx.t_DateCompute) : new Date();
+    const computeOptions = { notarialDate: notarialDate ? new Date(notarialDate) : "", asOf, holidays, voided: isVoided };
 
-        let groupTotalMarketValue = 0;
+    const groups: ProcessedTransactionGroup[] = groupDetails(details).map((groupItems: TransferTaxDetailItem[]) => {
+        const firstDt = groupItems[0];
+        const result = computeGroup(
+            groupItems.map((dt) => ({
+                marketValue: Number(dt.nt_marketvalue || 0),
+                consideration: Number(dt.nt_considerationvalue || 0),
+            })),
+            computeOptions
+        );
 
         // Sub Detail Table
-        const bodyRows: (string | number)[][] = groupDetails.map((dt: TransferTaxDetailItem) => {
-            const mv = Number(dt.nt_marketvalue || 0);
-            groupTotalMarketValue += mv;
+        const bodyRows: (string | number)[][] = groupItems.map((dt: TransferTaxDetailItem) => {
             const areaVal = Number(dt.nt_area || dt.realProperty?.area || 0);
-
             return [
                 dt.realProperty?.taxdecnumber || dt.nt_taxdecnumber || "N/A",
                 dt.realProperty?.lotnumber || dt.nt_lotnumber || "N/A",
                 areaVal > 0 ? areaVal.toLocaleString('en-US') : "0",
-                formatCurrency(mv),
+                formatCurrency(Number(dt.nt_marketvalue || 0)),
                 "", // Consideration
                 "", // Tax Base
                 "", // Tax Due
@@ -132,42 +134,14 @@ export function processTransactionComputation(
             ];
         });
 
-        // Determine Consideration for this transaction group from NewTransferTaxDetails
-        const isSaleType = (firstDt.nt_transactiontype || '').toUpperCase().includes('SALE');
-        const groupDetailsCons = groupDetails.map((dt: TransferTaxDetailItem) => Number(dt.nt_considerationvalue || 0));
-        const sumCons = groupDetailsCons.reduce((sum: number, c: number) => sum + c, 0);
-        const maxCons = Math.max(...groupDetailsCons, 0);
-
-        let groupConsideration = 0;
-        if (isSaleType) {
-            // If all items have the same non-zero consideration (unapportioned duplicate stored on rows), use maxCons, otherwise sumCons
-            const allSameNonZero = groupDetailsCons.length > 1 && groupDetailsCons.every(c => c > 0 && Math.abs(c - groupDetailsCons[0]) < 0.01);
-            groupConsideration = allSameNonZero ? maxCons : sumCons;
-        } else if (sumCons > 0) {
-            groupConsideration = sumCons;
-        } else {
-            groupConsideration = 0;
-        }
-
-        // Tax Base = Total Market Value or Consideration, whichever is higher
-        const groupTaxBase = Math.max(groupTotalMarketValue, groupConsideration);
-
-        // Tax Due = Total Market Value or Consideration whichever is higher x .0075 (statutory minimum Php 500.00 unless voided)
-        const rawCalculatedTax = groupTaxBase * TAX_RATES;
-        const groupTaxDue = isVoided ? 0 : Math.max(rawCalculatedTax, MIN_TAX_DUE);
-
-        if (!isVoided && rawCalculatedTax < MIN_TAX_DUE) {
+        if (result.minimumApplied) {
             txHasMinimumTaxApplied = true;
         }
 
-        const notarialDateStr = notarialDate ? new Date(notarialDate).toISOString() : "";
-        const penalties = isVoided
-            ? { surcharge: 0, interest: 0, totalAmountDue: 0 }
-            : calculateTaxPenalties(groupTaxDue, notarialDateStr, tx.t_DateCompute ? new Date(tx.t_DateCompute) : new Date());
-
-        const groupSurcharge = penalties.surcharge;
-        const groupInterest = penalties.interest;
-        const groupSubTotal = isVoided ? 0 : (groupTaxDue + groupSurcharge + groupInterest);
+        const groupTaxDue = result.basicTaxDue;
+        const groupSurcharge = result.surcharge;
+        const groupInterest = result.interest;
+        const groupSubTotal = result.totalAmountDue;
 
         txTotalTaxDue += groupTaxDue;
         txTotalSurcharge += groupSurcharge;
@@ -179,9 +153,9 @@ export function processTransactionComputation(
             "TOTAL:",
             "",
             "",
-            formatCurrency(groupTotalMarketValue),
-            formatCurrency(groupConsideration),
-            formatCurrency(groupTaxBase),
+            formatCurrency(result.totalMarketValue),
+            formatCurrency(result.consideration),
+            formatCurrency(result.taxBase),
             formatCurrency(groupTaxDue),
             formatCurrency(groupSurcharge),
             formatCurrency(groupInterest),
@@ -191,16 +165,16 @@ export function processTransactionComputation(
         bodyRows.push(summaryRow);
 
         return {
-            key: `${(firstDt.nt_transferror || '').trim()}|${(firstDt.nt_transferee || '').trim()}|${(firstDt.nt_transactiontype || '').trim()}`,
+            key: groupKey(firstDt),
             transferor: firstDt.nt_transferror || "N/A",
             transferee: firstDt.nt_transferee || "N/A",
             transactionType: firstDt.nt_transactiontype || "N/A",
             firstDt,
-            groupDetails,
+            groupDetails: groupItems,
             bodyRows,
-            groupTotalMarketValue,
-            groupConsideration,
-            groupTaxBase,
+            groupTotalMarketValue: result.totalMarketValue,
+            groupConsideration: result.consideration,
+            groupTaxBase: result.taxBase,
             groupTaxDue,
             groupSurcharge,
             groupInterest,
@@ -249,6 +223,57 @@ interface ReportTransferTaxComputationProps {
     className?: string;
     variant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link";
     buttonText?: string;
+}
+
+/**
+ * The ETRACS order of payment: Code 128 barcode of the order (`prefix:objid`), scanned by the
+ * collector at the City Treasurer's Office. Drawn with rectangles so it prints crisply.
+ * Returns the y below it.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function drawOrderOfPayment(pdf: jsPDF, bill: any, x: number, y: number, maxWidth: number): number {
+    const ref = String(bill.externalRef);
+    const goodUntil = new Date(bill.goodUntil);
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(8);
+    if (billOutdated(goodUntil, new Date())) {
+        pdf.setTextColor(192, 57, 43);
+        pdf.text("ORDER OF PAYMENT EXPIRED - recompute to issue a new one.", x, y);
+        pdf.setTextColor(0);
+        return y + 4;
+    }
+    pdf.text("ORDER OF PAYMENT (ETRACS)", x, y);
+    y += 2;
+
+    const quiet = 10;
+    let modules = 0;
+    try {
+        modules = code128Modules(ref).length;
+    } catch {
+        modules = 0; // a reference the barcode cannot carry: the text below still identifies the order
+    }
+    if (modules > 0) {
+        const moduleMm = Math.max(MIN_MODULE_MM, Math.min(0.38, maxWidth / (modules + 2 * quiet)));
+        const height = 12;
+        pdf.setFillColor(0, 0, 0);
+        for (const [start, width] of code128Bars(ref)) {
+            pdf.rect(x + (quiet + start) * moduleMm, y, width * moduleMm, height, "F");
+        }
+        y += height + 4;
+    } else {
+        y += 3;
+    }
+    pdf.setFont("courier", "bold");
+    pdf.setFontSize(9);
+    pdf.text(ref, x + 2, y);
+    y += 4;
+    pdf.setFont("helvetica", "normal");
+    pdf.setFontSize(7.5);
+    const valid = goodUntil.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+    pdf.text(`Present at the City Treasurer's Office. Amount valid until ${valid}.`, x + 2, y);
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(8);
+    return y;
 }
 
 export function ReportTransferTaxCompSheet({
@@ -331,6 +356,9 @@ export function ReportTransferTaxCompSheet({
             if (!approverSig && activeApprover?.signatureUrl) {
                 approverSig = await loadBase64Image(activeApprover.signatureUrl);
             }
+
+            // Registered holidays move due dates that fall on them to the next working day.
+            const holidays = await getHolidayRules().catch(() => []);
 
             // Folio dimensions in mm (8.5 x 13 inches)
             const FOLIO_WIDTH = 215.9;
@@ -441,7 +469,7 @@ export function ReportTransferTaxCompSheet({
                     txGrandTotal,
                     txHasMinimumTaxApplied,
                     isVoided
-                } = processTransactionComputation(tx, notarialDate);
+                } = processTransactionComputation(tx, notarialDate, holidays);
 
                 // Header for NewTransferTax
                 pdf.setFontSize(10);
@@ -515,8 +543,11 @@ export function ReportTransferTaxCompSheet({
                     currentY = (pdf as any).lastAutoTable.finalY + 4;
                 });
 
-                // Check page break before Transaction Totals
-                if (currentY > FOLIO_HEIGHT - 45) {
+                // ETRACS order of payment of an unpaid transaction: its barcode goes under the status.
+                const openBill = !isVoided && !tx.capturedPayment && tx.bills?.[0]?.status === "PENDING" && tx.bills[0].externalRef ? tx.bills[0] : null;
+
+                // Check page break before Transaction Totals (the barcode needs more room)
+                if (currentY > FOLIO_HEIGHT - (openBill ? 70 : 45)) {
                     pdf.addPage();
                     currentY = M + 10;
                 }
@@ -563,6 +594,10 @@ export function ReportTransferTaxCompSheet({
                     pdf.setTextColor(192, 57, 43); // Red
                     pdf.text(`STATUS: PENDING PAYMENT`, M, leftY);
                     pdf.setTextColor(0);
+
+                    if (openBill) {
+                        leftY = drawOrderOfPayment(pdf, openBill, M, leftY + 4, labelX - M - 6);
+                    }
                 }
 
                 // If minimum tax applied, show clear note on the left side

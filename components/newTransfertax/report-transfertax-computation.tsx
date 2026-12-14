@@ -16,7 +16,7 @@ import { Printer } from 'lucide-react';
 
 import QRCode from 'react-qr-code';
 import { toPng } from 'html-to-image';
-import { calculateTaxPenalties } from '@/lib/tax-utils';
+import { computeGroup, groupDetails } from '@/lib/transfer-tax-compute';
 
 const loadBase64Image = async (url: string) => {
   const response = await fetch(url);
@@ -51,18 +51,18 @@ export function ReportTransferTaxComputation({ data, userName }: ReportTransferT
     const controlNo = tx.t_controlNumber;
 
     // Group details by sub-computation (transaction type, transferor, transferee)
-    const grouped: Record<string, any[]> = {};
-    tx.t_transfertaxdetails.forEach((dt: any) => {
-      const key = `${dt.nt_transactiontype}-${dt.nt_transferror}-${dt.nt_transferee}`;
-      if (!grouped[key]) grouped[key] = [];
-      grouped[key].push(dt);
-    });
+    const groups = groupDetails(tx.t_transfertaxdetails as any[]);
 
     let isFirstInTx = true;
 
-    Object.values(grouped).forEach((groupDetails) => {
+    groups.forEach((groupDetails: any[]) => {
       let groupMarketValue = 0;
-      let groupConsideration = Math.max(...groupDetails.map((dt: any) => Number(dt.nt_considerationvalue || 0)));
+      // Rows hold their part of the deed's consideration: the group's consideration is the sum.
+      const group = computeGroup(
+        groupDetails.map((dt: any) => ({ marketValue: Number(dt.nt_marketvalue || 0), consideration: Number(dt.nt_considerationvalue || 0) })),
+        { notarialDate: data.notarialDate, asOf: new Date(tx.t_DateCompute) }
+      );
+      const groupConsideration = group.consideration;
       let groupTaxBase = 0;
       let groupSurcharge = 0;
       let groupInterest = 0;
@@ -100,14 +100,11 @@ export function ReportTransferTaxComputation({ data, userName }: ReportTransferT
         });
       });
 
-      groupTaxBase = Math.max(groupMarketValue, groupConsideration);
-      const groupBasicTax = Math.max(groupTaxBase * 0.0075, 500);
-
-      // Recompute penalties precisely for the grouped tax due
-      const penalties = calculateTaxPenalties(groupBasicTax, data.notarialDate, new Date(tx.t_DateCompute));
-      groupSurcharge = penalties.surcharge;
-      groupInterest = penalties.interest;
-      groupTaxDue = penalties.totalAmountDue;
+      groupTaxBase = group.taxBase;
+      const groupBasicTax = group.basicTaxDue;
+      groupSurcharge = group.surcharge;
+      groupInterest = group.interest;
+      groupTaxDue = group.totalAmountDue;
 
       overAllTaxDue += groupBasicTax;
       totalSurcharge += groupSurcharge;

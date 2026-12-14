@@ -4,6 +4,8 @@ import { auth } from "@/auth"
 import { PageHeader, PageShell } from "@/components/page-shell"
 import { UserSettingsForm } from "@/components/user-settings-form"
 import { AdminSignatoriesManager } from "@/components/admin-signatories-manager"
+import { AdminHolidaysManager } from "@/components/admin-holidays-manager"
+import { AdminEtracsSettings } from "@/components/admin-etracs-settings"
 import { canManageSignatories } from "@/lib/signatories"
 import ApiKeyManagement from "@/components/foodvoucher/apiKeyManagement"
 import { getApiKeys } from "@/lib/actions/foodvoucher"
@@ -64,6 +66,28 @@ export default async function SettingsPage() {
             description="The approver printed as “Approved by” on every report: collections, transfer tax, food voucher, Libreng Sakay and invoices. Only admins and approvers can change this."
           >
             <AdminSignatoriesManager />
+          </Section>
+        )}
+
+        {/* Admins and Approvers only; the holiday actions also check the role on the server. */}
+        {canManageSignatory && (
+          <Section
+            id="holidays"
+            title="Holidays"
+            description="Regular, special and local non-working days. Transfer tax due dates that fall on a weekend or on one of these move to the next working day."
+          >
+            <AdminHolidaysManager />
+          </Section>
+        )}
+
+        {/* Administrators only; the ETRACS actions also check the role on the server. */}
+        {user.role === "ADMIN" && (
+          <Section
+            id="etracs"
+            title="ETRACS payments"
+            description="Orders of payment through the ETRACS Gateway: connection, item accounts and recent payment events."
+          >
+            <AdminEtracsSettings />
           </Section>
         )}
 

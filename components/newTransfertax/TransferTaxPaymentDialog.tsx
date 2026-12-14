@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { MODE_CAPTURED, MODE_ONLINE } from "@/lib/transfer-tax-billing";
 import { toast } from "sonner";
 import { captureTransferTaxPayment } from "@/lib/actions/transfertax-actions";
 import { Loader2, Receipt } from "lucide-react";
@@ -24,7 +24,6 @@ export function TransferTaxPaymentDialog({
     const [receiptNumber, setReceiptNumber] = useState("");
     const [amount, setAmount] = useState<string>("");
     const [paymentDate, setPaymentDate] = useState<string>("");
-    const [modeOfPayment, setModeOfPayment] = useState<string>("Over the counter");
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     useEffect(() => {
@@ -32,12 +31,11 @@ export function TransferTaxPaymentDialog({
             setAmount(tax.t_TotalAmountDue?.toString() || "");
             setReceiptNumber("");
             setPaymentDate(new Date().toISOString().split('T')[0]);
-            setModeOfPayment("Over the counter");
         }
     }, [tax, isOpen]);
 
     const handleSubmit = async () => {
-        if (!receiptNumber || !amount || !paymentDate || !modeOfPayment) {
+        if (!receiptNumber || !amount || !paymentDate) {
             toast.error("Please fill in all payment details.");
             return;
         }
@@ -48,8 +46,7 @@ export function TransferTaxPaymentDialog({
                 tax.id,
                 receiptNumber,
                 parseFloat(amount),
-                paymentDate,
-                modeOfPayment
+                paymentDate
             );
 
             if (res.error) {
@@ -109,15 +106,8 @@ export function TransferTaxPaymentDialog({
                     </div>
                     <div className="space-y-2">
                         <Label>Mode of Payment</Label>
-                        <Select value={modeOfPayment} onValueChange={setModeOfPayment}>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Select mode" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="Over the counter">Over the counter</SelectItem>
-                                <SelectItem value="Online">Online</SelectItem>
-                            </SelectContent>
-                        </Select>
+                        <Input value={MODE_CAPTURED} readOnly disabled />
+                        <p className="text-xs text-muted-foreground">Payments recorded from ETRACS are written as &quot;{MODE_ONLINE}&quot;.</p>
                     </div>
                 </div>
 
