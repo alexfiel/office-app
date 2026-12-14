@@ -41,7 +41,9 @@ export function ForcePasswordDialog() {
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) return setError(data.message || "Could not change the password.");
-            await update(); // re-reads the account: the flag is now cleared
+            // update() with data is a POST, which runs the jwt callback with trigger "update": the account is
+            // re-read at once and the flag, now cleared, leaves the session. (Without data it is a plain GET.)
+            await update({});
             toast.success("Password changed.");
             router.refresh();
         } finally {

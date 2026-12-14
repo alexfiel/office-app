@@ -2,7 +2,7 @@ import NextAuth from "next-auth"
 import CredentialsProvider from "next-auth/providers/credentials"
 import { prisma } from "@/lib/prisma"
 import bcrypt from "bcryptjs"
-import { needsRecheck } from "@/lib/user-admin"
+import { loginCandidate, refreshToken } from "@/lib/user-admin"
 
 export const { auth, handlers, signIn, signOut } = NextAuth({
     session: { strategy: "jwt" },
@@ -16,9 +16,13 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
             async authorize(credentials) {
                 if (!credentials?.email || !credentials?.password) return null;
 
-                const user = await prisma.user.findUnique({
-                    where: { email: credentials.email as string }
-                });
+                // Exact email first (older accounts may have capitals), then the one case-insensitive match.
+                const email = (credentials.email as string).trim();
+                const exact = await prisma.user.findUnique({ where: { email } });
+                const user = loginCandidate(
+                    exact,
+                    exact ? [] : await prisma.user.findMany({ where: { email: { equals: email, mode: "insensitive" } }, take: 2 })
+                );
 
                 // Disabled accounts cannot sign in (Admin → Users).
                 if (!user || !user.isActive) {
@@ -60,19 +64,15 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
             }
             // Re-read the account at most once a minute (or when the page asks): a disabled account is
             // signed out, and role or forced password change apply without signing in again.
-            if (token.id && (trigger === "update" || needsRecheck(token.checkedAt as number | undefined, Date.now()))) {
-                const current = await prisma.user.findUnique({
-                    where: { id: token.id as string },
-                    select: { isActive: true, role: true, name: true, designation: true, mustChangePassword: true },
-                });
-                if (!current || !current.isActive) return null;
-                token.role = current.role;
-                token.name = current.name;
-                token.designation = current.designation;
-                token.mustChangePassword = current.mustChangePassword;
-                token.checkedAt = Date.now();
-            }
-            return token;
+            return refreshToken(token, {
+                now: Date.now(),
+                force: trigger === "update",
+                load: (id) =>
+                    prisma.user.findUnique({
+                        where: { id },
+                        select: { isActive: true, role: true, name: true, designation: true, mustChangePassword: true },
+                    }),
+            });
         },
         async session({ session, token }) {
             if (session.user && token.id) {

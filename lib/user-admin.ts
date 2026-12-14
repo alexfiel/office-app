@@ -50,7 +50,7 @@ export function validateNewUser(input: { name: string; email: string; designatio
     | { error: string }
     | { value: { name: string; email: string; designation: string; role: RoleName; password: string } } {
     const name = input.name.trim();
-    const email = input.email.trim().toLowerCase();
+    const email = normalizeEmail(input.email);
     const designation = input.designation.trim();
     if (!name) return { error: "Enter a name." };
     if (!EMAIL.test(email)) return { error: "Enter a valid email address." };
@@ -62,4 +62,48 @@ export function validateNewUser(input: { name: string; email: string; designatio
 
 export function needsRecheck(checkedAt: number | undefined, now: number): boolean {
     return checkedAt === undefined || now - checkedAt >= RECHECK_MS;
+}
+
+/** Emails are stored trimmed and lower-cased. */
+export function normalizeEmail(email: string): string {
+    return email.trim().toLowerCase();
+}
+
+/**
+ * The account to sign in: the exact email first (older accounts may have capitals), otherwise the
+ * single case-insensitive match. Several matches sign in nobody rather than guess.
+ */
+export function loginCandidate<T>(exact: T | null, insensitive: T[]): T | null {
+    if (exact) return exact;
+    return insensitive.length === 1 ? insensitive[0] : null;
+}
+
+export type SessionAccount = { isActive: boolean; role: string; name: string; designation: string; mustChangePassword: boolean };
+
+/**
+ * Brings a session token up to date with its account, at most once a minute unless forced (the page
+ * asked, e.g. after a password change). A disabled or deleted account ends the session (null); a
+ * database error keeps the token as it is and tries again next time.
+ */
+export async function refreshToken<T extends Record<string, unknown>>(
+    token: T,
+    opts: { now: number; force: boolean; load: (id: string) => Promise<SessionAccount | null> }
+): Promise<T | null> {
+    if (typeof token.id !== "string") return token;
+    if (!opts.force && !needsRecheck(token.checkedAt as number | undefined, opts.now)) return token;
+    let account: SessionAccount | null;
+    try {
+        account = await opts.load(token.id);
+    } catch {
+        return token;
+    }
+    if (!account || !account.isActive) return null;
+    return {
+        ...token,
+        role: account.role,
+        name: account.name,
+        designation: account.designation,
+        mustChangePassword: account.mustChangePassword,
+        checkedAt: opts.now,
+    };
 }

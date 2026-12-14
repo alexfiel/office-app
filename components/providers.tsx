@@ -49,9 +49,10 @@ function AutoLogout() {
     return null;
 }
 
+// The session is re-fetched every minute, so a disabled account is signed out in an open tab too.
 export function Providers({ children }: { children: React.ReactNode }) {
     return (
-        <SessionProvider>
+        <SessionProvider refetchInterval={60}>
             <AutoLogout />
             <ForcePasswordDialog />
             {children}
