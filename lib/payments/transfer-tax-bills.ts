@@ -24,6 +24,7 @@ import {
     ETRACS_ACCOUNT_KEYS,
     ETRACS_CONFIG_ENV,
     missingAccounts,
+    orderAmount,
     MODE_ONLINE,
     orderIdFromRef,
     payerName,
@@ -124,7 +125,7 @@ export async function issueBill(transferTaxId: string, actorId: string | null): 
 
     const pending = await prisma.transferTaxBill.findMany({ where: { transferTaxId, status: "PENDING" } });
     const current = pending.find(
-        (b) => Number(b.amount) === Number(tax!.t_TotalAmountDue) && b.goodUntil.getTime() === tax!.t_validity.getTime() && !billOutdated(b.goodUntil, now)
+        (b) => Number(b.amount) === orderAmount(tax!.t_TotalAmountDue) && b.goodUntil.getTime() === tax!.t_validity.getTime() && !billOutdated(b.goodUntil, now)
     );
     if (current && pending.length === 1 && current.externalRef) {
         return { issued: true, billId: current.id, barcode: current.externalRef, amount: Number(current.amount), reused: true };
@@ -141,7 +142,7 @@ export async function issueBill(transferTaxId: string, actorId: string | null): 
     const config = await etracsConfig();
     const typeId = config.orderType;
     if (!typeId) throw new Error("No ETRACS payment order type set. Set it in Settings → ETRACS payments.");
-    const total = Number(tax.t_TotalAmountDue);
+    const total = orderAmount(tax.t_TotalAmountDue);
     if (!(total > 0)) throw new Error("Nothing to pay on this transaction.");
     const lines = billLines({ total, surcharge: Number(tax.t_TotalSurcharge), interest: Number(tax.t_TotalInterest) }, await etracsAccountCodes());
     const missing = missingAccounts(lines);

@@ -9,6 +9,7 @@ import {
     validConfigValue,
     etracsSyncSchedule,
     missingAccounts,
+    orderAmount,
     orderIdFromRef,
     payerName,
     paymentNote,
@@ -180,5 +181,13 @@ describe("validConfigValue", () => {
         assert.equal(validConfigValue("PAYMENT_ORDER_TYPE", "PO:" + "a".repeat(97)), true);
         assert.equal(validConfigValue("PAYMENT_ORDER_TYPE", "a".repeat(101)), false);
         assert.equal(validConfigValue("PAYMENT_ORDER_TYPE", "PO TT"), false);
+    });
+});
+
+describe("orderAmount", () => {
+    it("rounds a stored total to the centavo (older records keep many decimals; the gateway takes two)", () => {
+        assert.equal(orderAmount("11724624.398509090900000000000000000000"), 11724624.4);
+        assert.equal(orderAmount("587905.321874999900000000000000000000"), 587905.32);
+        assert.equal(orderAmount(5647.9), 5647.9);
     });
 });

@@ -64,6 +64,11 @@ export function missingAccounts(lines: BillLine[]): string[] {
     return lines.filter((l) => !l.etracsItemCode).map((l) => l.name);
 }
 
+/** The amount of an order: the transaction's total to the centavo (older records keep many decimals). */
+export function orderAmount(totalAmountDue: number | string | { toString(): string }): number {
+    return roundMoney(Number(totalAmountDue));
+}
+
 /** Other ETRACS settings kept in Settings (EtracsConfig), each with its environment fallback. */
 export const ETRACS_CONFIG_KEYS = ["PAYMENT_ORDER_TYPE", "CONNECTION"] as const;
 export type EtracsConfigKey = (typeof ETRACS_CONFIG_KEYS)[number];
