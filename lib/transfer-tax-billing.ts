@@ -69,6 +69,19 @@ export function orderAmount(totalAmountDue: number | string | { toString(): stri
     return roundMoney(Number(totalAmountDue));
 }
 
+/** Payee of a manager's check for transfer tax. */
+export const MANAGERS_CHECK_PAYEE = "CITY TREASURER'S OFFICE - TAGBILARAN";
+
+/** Lines printed on the computation sheet of an unpaid transaction: how to pay by manager's check. */
+export function managersCheckInstructions(amount: string): string[] {
+    return [
+        "PAYMENT BY MANAGER'S CHECK",
+        `Payee: ${MANAGERS_CHECK_PAYEE}`,
+        `Amount: Php ${amount} (the Grand Total Tax Due)`,
+        "Present the check at the City Treasurer's Office with this computation sheet.",
+    ];
+}
+
 /** Other ETRACS settings kept in Settings (EtracsConfig), each with its environment fallback. */
 export const ETRACS_CONFIG_KEYS = ["PAYMENT_ORDER_TYPE", "CONNECTION"] as const;
 export type EtracsConfigKey = (typeof ETRACS_CONFIG_KEYS)[number];

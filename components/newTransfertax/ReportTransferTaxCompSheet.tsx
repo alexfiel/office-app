@@ -17,7 +17,7 @@ import { MIN_TAX_DUE } from '@/constants/taxRates';
 import type { NewTransferTaxDetails } from '@prisma/client';
 import { DEFAULT_HEAD_OF_OFFICE } from "@/lib/signatories";
 import { code128Bars, code128Modules, MIN_MODULE_MM } from '@/lib/code128';
-import { billOutdated } from '@/lib/transfer-tax-billing';
+import { billOutdated, managersCheckInstructions } from '@/lib/transfer-tax-billing';
 
 export type TransferTaxDetailItem = NewTransferTaxDetails & {
     realProperty?: {
@@ -546,8 +546,10 @@ export function ReportTransferTaxCompSheet({
                 // ETRACS order of payment of an unpaid transaction: its barcode goes under the status.
                 const openBill = !isVoided && !tx.capturedPayment && tx.bills?.[0]?.status === "PENDING" && tx.bills[0].externalRef ? tx.bills[0] : null;
 
-                // Check page break before Transaction Totals (the barcode needs more room)
-                if (currentY > FOLIO_HEIGHT - (openBill ? 70 : 45)) {
+                // Check page break before Transaction Totals (the barcode and the manager's check
+                // instructions of an unpaid transaction need more room)
+                const unpaid = !isVoided && !(tx.t_status === "Paid" || tx.capturedPayment);
+                if (currentY > FOLIO_HEIGHT - (openBill ? 70 : 45) - (unpaid ? 20 : 0)) {
                     pdf.addPage();
                     currentY = M + 10;
                 }
@@ -598,6 +600,23 @@ export function ReportTransferTaxCompSheet({
                     if (openBill) {
                         leftY = drawOrderOfPayment(pdf, openBill, M, leftY + 4, labelX - M - 6);
                     }
+
+                    // How to pay by manager's check (payee and exact amount).
+                    const [checkTitle, ...checkLines] = managersCheckInstructions(formatCurrency(txGrandTotal));
+                    leftY += 6;
+                    pdf.setFont("helvetica", "bold");
+                    pdf.setFontSize(8);
+                    pdf.text(checkTitle, M, leftY);
+                    pdf.setFont("helvetica", "normal");
+                    pdf.setFontSize(7.5);
+                    for (const line of checkLines) {
+                        for (const wrapped of pdf.splitTextToSize(line, labelX - M - 6) as string[]) {
+                            leftY += 3.6;
+                            pdf.text(wrapped, M + 2, leftY);
+                        }
+                    }
+                    pdf.setFont("helvetica", "bold");
+                    pdf.setFontSize(8);
                 }
 
                 // If minimum tax applied, show clear note on the left side

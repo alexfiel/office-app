@@ -10,6 +10,8 @@ import {
     etracsSyncSchedule,
     missingAccounts,
     orderAmount,
+    managersCheckInstructions,
+    MANAGERS_CHECK_PAYEE,
     orderIdFromRef,
     payerName,
     paymentNote,
@@ -189,5 +191,17 @@ describe("orderAmount", () => {
         assert.equal(orderAmount("11724624.398509090900000000000000000000"), 11724624.4);
         assert.equal(orderAmount("587905.321874999900000000000000000000"), 587905.32);
         assert.equal(orderAmount(5647.9), 5647.9);
+    });
+});
+
+describe("managersCheckInstructions", () => {
+    it("names the payee and the exact amount", () => {
+        assert.equal(MANAGERS_CHECK_PAYEE, "CITY TREASURER'S OFFICE - TAGBILARAN");
+        assert.deepEqual(managersCheckInstructions("587,905.32"), [
+            "PAYMENT BY MANAGER'S CHECK",
+            "Payee: CITY TREASURER'S OFFICE - TAGBILARAN",
+            "Amount: Php 587,905.32 (the Grand Total Tax Due)",
+            "Present the check at the City Treasurer's Office with this computation sheet.",
+        ]);
     });
 });
